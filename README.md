@@ -33,8 +33,11 @@ Conviene editar los productos de Bahia desde este panel y no desde el panel cent
 - Cucuruchos, 1/4, 1/2 y 1 kg aceptan toppings (sale de la categoría, no se guarda).
 - Los toppings son productos de la categoría Toppings con precio (puede ser 0 = sin cargo). Se eligen dentro del producto y suman su precio.
 - Un producto sin precio no se muestra en la carta hasta que se le carga uno.
-- "Cargar carta base" (en Productos) agrega 15 sabores, Cucurucho 2 y 3 sabores, 1/4, 1/2, 1 kg y 6 toppings (ocultos). Solo agrega lo que falta, comparando por nombre. La lista está en `src/lib/seed.js`.
 
 ## Cómo se actualiza la carta
 
 La carta lee Firebase por REST dentro de `"use cache"` (`src/lib/menu.js`, perfil `minutes`, tag `local-<slug>`). Al guardar en el panel, `/api/revalidar` expira el tag y la carta se ve actualizada en el siguiente pedido de página.
+
+## Cargar horarios y dirección por script
+
+`node scripts/cargar-datos.mjs` carga los horarios de atención y la dirección definidos al principio del script. Pide email y contraseña de una cuenta con acceso al local (no se guardan). Lo mismo se puede editar a mano en el panel, en Horarios y Datos.

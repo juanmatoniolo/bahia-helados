@@ -1,5 +1,5 @@
 import { FacebookIcon, InstagramIcon, WhatsAppIcon } from "@/components/BrandIcons";
-import { SITE_NAME, facebookUrl, fullAddress, instagramUrl, mapsUrl, waNumber } from "@/lib/site";
+import { SITE_NAME, facebookUrl, fullAddress, instagramUrl, directionsUrl, waNumber } from "@/lib/site";
 import InstallApp from "./InstallApp";
 import s from "./menu.module.css";
 
@@ -14,7 +14,7 @@ export default function SiteFooter({ datos }) {
       <img src="/isotipo.svg" alt="" width={52} height={50} loading="lazy" className={s.footerLogo} />
       <p className={s.footerName}>{name}</p>
       {datos.direccion ? (
-        <a className={s.footerLink} href={mapsUrl(datos.direccion)} target="_blank" rel="noopener noreferrer">
+        <a className={s.footerLink} href={directionsUrl(datos.direccion)} target="_blank" rel="noopener noreferrer">
           {fullAddress(datos.direccion)}
         </a>
       ) : null}

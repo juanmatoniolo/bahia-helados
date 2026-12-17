@@ -1,35 +1,40 @@
 "use client";
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import Stepper from "@/components/ui/Stepper";
 import Sheet from "@/components/ui/Sheet";
 import FlavorPicker from "@/components/menu/FlavorPicker";
 import ProductImage from "@/components/menu/ProductImage";
 import ToppingPicker from "@/components/menu/ToppingPicker";
 import { removeItem, updateItem } from "@/lib/cart";
-import { formatPrice, hasFlavors } from "@/lib/site";
+import { formatPrice, hasFlavors, pickToppings, toppingsTotal, unitPrice } from "@/lib/site";
 import s from "./checkout.module.css";
+
+const toppingPrice = (t) => (t.valor > 0 ? `+${formatPrice(t.valor)}` : "sin cargo");
 
 export default function CartLine({ line, sabores = [], toppings = [] }) {
   const { product } = line;
   const [nota, setNota] = useState(line.nota || "");
-  const [open, setOpen] = useState(false);
+  // null = cerrado; "sabores" o "toppings" = qué se está editando.
+  const [mode, setMode] = useState(null);
   const [draft, setDraft] = useState([]);
   const [draftExtras, setDraftExtras] = useState([]);
   const notaId = `nota-${line.key}`;
   const flavorsEditable = hasFlavors(product) && sabores.length > 0;
   const toppingsEditable = product.aceptaToppings && toppings.length > 0;
-  const editable = flavorsEditable || toppingsEditable;
+  const chosen = line.toppings || [];
+  const extrasTotal = toppingsTotal(chosen);
+  const draftUnit = unitPrice(product) + toppingsTotal(pickToppings(product, draftExtras, toppings));
 
-  function openEditor() {
+  function openEditor(next) {
     setDraft(line.sabores.map((f) => f.id));
-    setDraftExtras((line.toppings || []).map((t) => t.id));
-    setOpen(true);
+    setDraftExtras(chosen.map((t) => t.id));
+    setMode(next);
   }
 
   function save() {
-    // Cambiar los sabores cambia la key y remonta la línea: primero se cierra la hoja.
-    setOpen(false);
+    // Cambiar sabores o toppings cambia la key y remonta la línea: primero se cierra la hoja.
+    setMode(null);
     updateItem(line.key, { sabores: draft, toppings: draftExtras });
   }
 
@@ -41,23 +46,43 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
           <h3 className={s.lineName}>{product.nombre}</h3>
           <span className={s.lineTotal}>{formatPrice(line.total)}</span>
         </div>
-        <p className={s.lineUnit}>{formatPrice(line.unit)} c/u</p>
+        <p className={s.lineUnit}>
+          {formatPrice(line.unit)} c/u
+          {extrasTotal > 0 ? ` (helado ${formatPrice(unitPrice(product))} + toppings ${formatPrice(extrasTotal)})` : ""}
+        </p>
         {line.sabores?.length ? (
           <p className={s.lineExtras}>
             <span className="visually-hidden">Sabores: </span>
             {line.sabores.map((f) => f.nombre).join(", ")}
           </p>
         ) : null}
-        {line.toppings?.length ? (
+        {chosen.length ? (
           <p className={s.lineExtras}>
-            <span className="visually-hidden">Toppings: </span>+ {line.toppings.map((t) => t.nombre).join(", ")}
+            <span className="visually-hidden">Toppings: </span>
+            {chosen.map((t) => `${t.nombre} (${toppingPrice(t)})`).join(", ")}
           </p>
         ) : null}
         {line.needsFlavors ? <p className="error-text">Los sabores que elegiste ya no están. Elegí otros.</p> : null}
-        {editable ? (
-          <button type="button" className={s.editBtn} onClick={openEditor}>
-            {flavorsEditable && toppingsEditable ? "Cambiar sabores y toppings" : flavorsEditable ? "Cambiar sabores" : "Cambiar toppings"}
-          </button>
+
+        {flavorsEditable || toppingsEditable ? (
+          <div className={s.editRow}>
+            {flavorsEditable ? (
+              <button type="button" className={s.editBtn} onClick={() => openEditor("sabores")}>
+                Cambiar sabores
+              </button>
+            ) : null}
+            {toppingsEditable ? (
+              <button type="button" className={s.editBtn} onClick={() => openEditor("toppings")}>
+                {chosen.length ? (
+                  "Cambiar toppings"
+                ) : (
+                  <>
+                    <Plus size={16} aria-hidden /> Agregar toppings
+                  </>
+                )}
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
         <div className={s.lineField}>
@@ -83,21 +108,26 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
         </div>
       </div>
 
-      {editable ? (
+      {flavorsEditable || toppingsEditable ? (
         <Sheet
-          open={open}
-          onClose={() => setOpen(false)}
-          title={flavorsEditable ? `Sabores de ${product.nombre}` : `Toppings de ${product.nombre}`}
+          open={mode !== null}
+          onClose={() => setMode(null)}
+          title={mode === "toppings" ? `Toppings para ${product.nombre}` : `Sabores de ${product.nombre}`}
           footer={
-            <button type="button" className="btn btn-primary btn-lg btn-block" disabled={flavorsEditable && draft.length === 0} onClick={save}>
-              Listo
+            <button
+              type="button"
+              className="btn btn-primary btn-lg btn-block"
+              disabled={mode === "sabores" && draft.length === 0}
+              onClick={save}
+            >
+              {mode === "toppings" ? `Listo · ${formatPrice(draftUnit)} c/u` : "Listo"}
             </button>
           }
         >
-          {flavorsEditable ? (
+          {mode === "sabores" ? (
             <FlavorPicker product={product} sabores={sabores} value={draft} onChange={setDraft} name={`sabores-${line.key}`} />
           ) : null}
-          {toppingsEditable ? (
+          {mode === "toppings" ? (
             <ToppingPicker toppings={toppings} value={draftExtras} onChange={setDraftExtras} name={`toppings-${line.key}`} />
           ) : null}
         </Sheet>

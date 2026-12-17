@@ -2,7 +2,7 @@
 import { Clock, CreditCard, MapPin } from "lucide-react";
 import Sheet from "@/components/ui/Sheet";
 import { FacebookIcon, InstagramIcon, WhatsAppIcon } from "@/components/BrandIcons";
-import { SHIPPING_ZONES, cleanOptions, envioLabel, facebookUrl, fullAddress, instagramUrl, mapsUrl, paymentMethods, shippingCost, waNumber } from "@/lib/site";
+import { SHIPPING_ZONES, cleanOptions, envioLabel, facebookUrl, fullAddress, instagramUrl, directionsUrl, paymentMethods, shippingCost, waNumber } from "@/lib/site";
 import { DAY_KEYS, DAY_LABELS, WEEK_ORDER, franjasText, hasAnyHorario, nowInZone } from "@/utils/horarios";
 import { StatusPill, useOpenStatus } from "./Hero";
 import s from "./menu.module.css";
@@ -48,8 +48,8 @@ export default function InfoSheet({ open, onClose, datos, horarios }) {
             <MapPin size={18} aria-hidden /> Dirección
           </h3>
           <p>{fullAddress(datos.direccion)}</p>
-          <a className="btn btn-ghost" href={mapsUrl(datos.direccion)} target="_blank" rel="noopener noreferrer">
-            Abrir en Google Maps
+          <a className="btn btn-ghost" href={directionsUrl(datos.direccion)} target="_blank" rel="noopener noreferrer">
+            Cómo llegar
           </a>
         </section>
       ) : null}

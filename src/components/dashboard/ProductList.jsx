@@ -2,15 +2,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { onValue, ref } from "firebase/database";
-import { Eye, EyeOff, ListPlus, Pencil, Plus } from "lucide-react";
+import { Eye, EyeOff, Pencil, Plus } from "lucide-react";
 import Loading from "@/components/Loading";
 import ProductImage from "@/components/menu/ProductImage";
 import { Price } from "@/components/menu/ProductRow";
-import { seedComidas, setComidaFlag } from "@/lib/admin-data";
+import { setComidaFlag } from "@/lib/admin-data";
 import { getDb } from "@/lib/firebase";
 import { normalizeProducts } from "@/lib/menu-shared";
 import { CATEGORIES, isExtra, isFlavor, unitPrice } from "@/lib/site";
-import { SEED_PRODUCTS } from "@/lib/seed";
 import { useDashboard } from "./DashboardShell";
 import VisitStats from "./VisitStats";
 import s from "./dashboard.module.css";
@@ -19,8 +18,6 @@ export default function ProductList() {
   const { local } = useDashboard();
   const [products, setProducts] = useState(null);
   const [error, setError] = useState("");
-  const [seeding, setSeeding] = useState(false);
-  const [seedInfo, setSeedInfo] = useState("");
 
   useEffect(() => {
     return onValue(
@@ -33,22 +30,6 @@ export default function ProductList() {
   if (error) return <p className="error-text">{error}</p>;
   if (!products) return <Loading />;
 
-  const names = new Set(products.map((p) => p.nombre.toLowerCase()));
-  const missing = SEED_PRODUCTS.filter((p) => !names.has(p.nombre.toLowerCase())).length;
-
-  async function seed() {
-    setSeeding(true);
-    setSeedInfo("");
-    try {
-      const n = await seedComidas(local);
-      setSeedInfo(n ? `Agregamos ${n} productos. Cargá los precios de los tamaños y toppings para que se vean en la carta.` : "Ya estaba todo cargado.");
-    } catch {
-      setError("No se pudo cargar la carta base.");
-    } finally {
-      setSeeding(false);
-    }
-  }
-
   const groups = CATEGORIES.map((c) => ({ ...c, items: products.filter((p) => p.categoria === c.id) })).filter((g) => g.items.length);
 
   return (
@@ -59,23 +40,6 @@ export default function ProductList() {
           <Plus size={18} aria-hidden /> Agregar
         </Link>
       </div>
-
-      {missing > 0 ? (
-        <div className={s.card}>
-          <p>
-            <strong>Carta base:</strong> 15 sabores, cucuruchos de 2 y 3 sabores, 1/4, 1/2 y 1 kg, y toppings. Faltan {missing}.
-          </p>
-          <p className="hint">Solo agrega lo que no tengas (compara por nombre). Los precios los cargás vos después.</p>
-          <button type="button" className="btn btn-primary" onClick={seed} disabled={seeding}>
-            <ListPlus size={18} aria-hidden /> {seeding ? "Cargando..." : "Cargar carta base"}
-          </button>
-        </div>
-      ) : null}
-      {seedInfo ? (
-        <p className={s.ok} role="status">
-          {seedInfo}
-        </p>
-      ) : null}
 
       {products.length === 0 ? (
         <div className={s.card}>

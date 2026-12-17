@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Contrast, Crop, Droplet, Expand, ImageIcon, Move, Palette, RotateCw, Shrink, SlidersHorizontal, Sun, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { Contrast, Crop, Droplet, Eraser, Expand, ImageIcon, Move, Palette, RotateCw, Shrink, SlidersHorizontal, Sun, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import Sheet from "@/components/ui/Sheet";
 import { Price } from "@/components/menu/ProductRow";
 import m from "@/components/menu/menu.module.css";
@@ -15,15 +15,32 @@ const PREVIEW_W = 960;
 const MAX_ZOOM = 4;
 const KEEP_VISIBLE = 120; // parte de la foto que siempre queda dentro del cuadro
 
-const DEFAULTS = { zoom: 1, x: 0, y: 0, rotation: 0, brightness: 100, contrast: 100, saturation: 100, bg: "blur", color: "#7a1f12" };
+const DEFAULTS = {
+  zoom: 1,
+  x: 0,
+  y: 0,
+  rotation: 0,
+  brightness: 100,
+  contrast: 100,
+  saturation: 100,
+  bg: "blur",
+  color: "#eb067a",
+  removeBg: false,
+  tolerance: 40,
+};
 
 const BACKGROUNDS = [
   { id: "blur", label: "Difuminado" },
-  { id: "black", label: "Negro", color: "#000000" },
+  { id: "white", label: "Blanco", color: "#ffffff" },
   { id: "cream", label: "Crema", color: "#fdf6f0" },
-  { id: "red", label: "Rojo", color: "#e00000" },
+  { id: "blush", label: "Rosa", color: "#fac7c9" },
+  { id: "pink", label: "Fucsia", color: "#eb067a" },
+  { id: "black", label: "Negro", color: "#000000" },
   { id: "custom", label: "Otro color" },
 ];
+
+// Quitar fondo: se procesa la foto a lo sumo a este tamaño para que sea rápido en el celular.
+const CUTOUT_MAX = 1600;
 
 const TABS = [
   { id: "encuadre", label: "Encuadre", Icon: Crop },
@@ -93,15 +110,109 @@ function makeCanvas(w, h) {
   return c;
 }
 
-function drawPhoto(ctx, img, st, f) {
+function drawPhoto(ctx, img, st, f, source = img) {
   const { k } = photoSize(img, st);
   ctx.save();
   ctx.imageSmoothingQuality = "high";
   ctx.translate((OUT_W / 2 + st.x) * f, (OUT_H / 2 + st.y) * f);
   ctx.rotate((st.rotation * Math.PI) / 180);
   ctx.scale(k * f, k * f);
-  ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+  // `source` puede ser la foto recortada (más chica): se dibuja al tamaño de la original.
+  ctx.drawImage(source, -img.naturalWidth / 2, -img.naturalHeight / 2, img.naturalWidth, img.naturalHeight);
   ctx.restore();
+}
+
+/**
+ * Quita el fondo liso: parte de los bordes de la foto y borra los píxeles conectados que se parecen
+ * al color del borde. Funciona bien con productos sobre una mesa, pared o papel de un solo color.
+ * `tolerance` (10 a 120) es cuánto puede variar el color del fondo.
+ */
+const cutouts = new WeakMap();
+function cutoutPhoto(img, tolerance) {
+  const cached = cutouts.get(img);
+  if (cached?.tolerance === tolerance) return cached.canvas;
+
+  const scale = Math.min(1, CUTOUT_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * scale));
+  const h = Math.max(1, Math.round(img.naturalHeight * scale));
+  const canvas = makeCanvas(w, h);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  const image = ctx.getImageData(0, 0, w, h);
+  const d = image.data;
+
+  // Color de referencia: promedio de todo el borde.
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let n = 0;
+  const addRef = (i) => {
+    r += d[i * 4];
+    g += d[i * 4 + 1];
+    b += d[i * 4 + 2];
+    n += 1;
+  };
+  for (let x = 0; x < w; x += 1) {
+    addRef(x);
+    addRef((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y += 1) {
+    addRef(y * w);
+    addRef(y * w + w - 1);
+  }
+  r /= n;
+  g /= n;
+  b /= n;
+
+  const limit = tolerance * tolerance * 3;
+  const near = (i) => {
+    const dr = d[i * 4] - r;
+    const dg = d[i * 4 + 1] - g;
+    const db = d[i * 4 + 2] - b;
+    return dr * dr + dg * dg + db * db <= limit;
+  };
+
+  // Relleno desde los bordes: solo se borra el fondo conectado, no un blanco dentro del producto.
+  const bg = new Uint8Array(w * h);
+  const queue = new Int32Array(w * h);
+  let head = 0;
+  let tail = 0;
+  const seed = (i) => {
+    if (!bg[i] && near(i)) {
+      bg[i] = 1;
+      queue[tail++] = i;
+    }
+  };
+  for (let x = 0; x < w; x += 1) {
+    seed(x);
+    seed((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y += 1) {
+    seed(y * w);
+    seed(y * w + w - 1);
+  }
+  while (head < tail) {
+    const i = queue[head++];
+    const x = i % w;
+    if (x > 0) seed(i - 1);
+    if (x < w - 1) seed(i + 1);
+    if (i >= w) seed(i - w);
+    if (i < w * (h - 1)) seed(i + w);
+  }
+
+  // Borde suave: los píxeles del producto que tocan el fondo quedan semitransparentes.
+  for (let i = 0; i < w * h; i += 1) {
+    if (bg[i]) {
+      d[i * 4 + 3] = 0;
+      continue;
+    }
+    const x = i % w;
+    const edge = (x > 0 && bg[i - 1]) || (x < w - 1 && bg[i + 1]) || (i >= w && bg[i - w]) || (i < w * (h - 1) && bg[i + w]);
+    if (edge) d[i * 4 + 3] = 150;
+  }
+  ctx.putImageData(image, 0, 0);
+  cutouts.set(img, { tolerance, canvas });
+  return canvas;
 }
 
 // Difuminado por reducción y ampliación: ctx.filter no está disponible en todos los Safari de iPhone.
@@ -157,14 +268,15 @@ function paint(canvas, img, st) {
   }
   ctx.fillRect(0, 0, W, H);
 
+  const source = st.removeBg ? cutoutPhoto(img, st.tolerance) : img;
   if (st.brightness === 100 && st.contrast === 100 && st.saturation === 100) {
-    drawPhoto(ctx, img, st, f);
+    drawPhoto(ctx, img, st, f, source);
     return;
   }
   // Los ajustes van en una capa aparte para no teñir el fondo.
   const layer = makeCanvas(W, H);
   const layerCtx = layer.getContext("2d", { willReadFrequently: true });
-  drawPhoto(layerCtx, img, st, f);
+  drawPhoto(layerCtx, img, st, f, source);
   applyAdjustments(layerCtx, W, H, st);
   ctx.drawImage(layer, 0, 0);
 }
@@ -288,8 +400,16 @@ export default function PhotoEditor({ source, product, onCancel, onDone }) {
   }
 
   function chooseBackground(id) {
-    // Si la foto tapa todo el cuadro, se achica para que el fondo elegido se vea.
-    update((p) => (img && coversFrame(img, p) ? { bg: id, zoom: Math.min(0.85, fitZoom(img, p.rotation)), x: 0, y: 0 } : { bg: id }));
+    // Si la foto tapa todo el cuadro, se achica para que el fondo elegido se vea (salvo con el fondo quitado:
+    // ahí el color ya se ve donde estaba el fondo original).
+    update((p) =>
+      img && !p.removeBg && coversFrame(img, p) ? { bg: id, zoom: Math.min(0.85, fitZoom(img, p.rotation)), x: 0, y: 0 } : { bg: id }
+    );
+  }
+
+  function toggleRemoveBg(on) {
+    // Sin fondo, el difuminado repetiría el fondo original: se pasa a blanco.
+    update((p) => ({ removeBg: on, bg: on && p.bg === "blur" ? "white" : p.bg }));
   }
 
   function finish() {
@@ -414,7 +534,27 @@ export default function PhotoEditor({ source, product, onCancel, onDone }) {
 
             {tab === "fondo" ? (
               <fieldset className={s.toolPanel}>
-                <legend className="visually-hidden">Fondo de los espacios vacíos</legend>
+                <legend className="visually-hidden">Fondo de la foto</legend>
+                <label className={s.check}>
+                  <input type="checkbox" checked={st.removeBg} onChange={(e) => toggleRemoveBg(e.target.checked)} />
+                  <span>
+                    <Eraser size={16} aria-hidden /> Quitar fondo
+                  </span>
+                </label>
+                {st.removeBg ? (
+                  <label className={s.adjust}>
+                    <span className={s.adjustLabel}>Cuánto borrar</span>
+                    <output className={s.adjustValue}>{st.tolerance}</output>
+                    <input
+                      type="range"
+                      min={10}
+                      max={120}
+                      step={1}
+                      value={st.tolerance}
+                      onChange={(e) => update({ tolerance: Number(e.target.value) })}
+                    />
+                  </label>
+                ) : null}
                 <div className={s.swatches}>
                   {BACKGROUNDS.map((b) => (
                     <label key={b.id} className={s.swatchOption}>
@@ -436,7 +576,11 @@ export default function PhotoEditor({ source, product, onCancel, onDone }) {
                     <input type="color" value={st.color} onChange={(e) => update({ color: e.target.value })} />
                   </label>
                 ) : null}
-                <p className="hint">El fondo se ve en los espacios que deja la foto al achicarla o moverla.</p>
+                <p className="hint">
+                  {st.removeBg
+                    ? "Quita el fondo liso que rodea al producto y pone el color elegido. Si borra de más, bajá “Cuánto borrar”; si queda fondo, subilo."
+                    : "El fondo se ve en los espacios que deja la foto al achicarla o moverla."}
+                </p>
               </fieldset>
             ) : null}
 

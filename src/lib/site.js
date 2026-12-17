@@ -345,6 +345,12 @@ export function fullAddress(dir) {
   return slugText(s).includes(slugText(SITE_CITY)) ? s : `${s}, ${SITE_CITY}, ${SITE_PROVINCE}`;
 }
 
+/** Google Maps con "Cómo llegar" abierto: el destino es el local y el origen, la ubicación del cliente. */
+export function directionsUrl(dir) {
+  const a = fullAddress(dir);
+  return a ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a)}` : "";
+}
+
 export function mapsUrl(dir) {
   const a = fullAddress(dir);
   return a ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}` : "";

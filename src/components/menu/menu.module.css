@@ -49,7 +49,16 @@
 .heroText {
   min-width: 0;
   display: grid;
-  gap: 2px;
+  gap: 12px;
+}
+
+/* Horarios y ubicación juntos debajo del logo; en pantallas anchas van en una sola línea. */
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 18px;
+  min-width: 0;
 }
 
 .statusBtn {
@@ -58,7 +67,6 @@
   align-items: center;
   gap: 4px 8px;
   min-height: var(--tap);
-  margin-top: 4px;
   text-align: left;
   justify-self: start;
   border-radius: 12px;
@@ -74,15 +82,54 @@
 }
 
 .heroAddress {
-  display: flex;
-  align-items: flex-start;
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  min-height: var(--tap);
+  min-width: 0;
+  border-radius: 12px;
+  color: #fff;
   font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.5);
+  text-underline-offset: 3px;
+  touch-action: manipulation;
+}
+
+.heroAddress:hover {
+  text-decoration-color: #fff;
+}
+
+.statusBtn {
+  padding-inline-end: 6px;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease-out;
+}
+
+.statusBtn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statusBtn {
+    transition: none;
+  }
+}
+
+.heroAddress:focus-visible,
+.statusBtn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 
 .heroAddress svg {
-  margin-top: 3px;
   flex-shrink: 0;
+}
+
+.heroStreet {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pill {
@@ -866,7 +913,7 @@
     padding-block: 32px 26px;
   }
   .heroLogo {
-    width: 232px;
+    width: 240px;
   }
   .heroMark {
     right: 0;

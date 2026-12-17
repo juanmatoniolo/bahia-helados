@@ -6,7 +6,6 @@ import { get, push, ref, remove, set, update } from "firebase/database";
 import { firebaseConfig, getAuthClient, getDb } from "./firebase";
 import { idToken } from "./session";
 import { FLAVOR_CATEGORY, categoryLabel, categoryOf, flavorLimit } from "./site";
-import { SEED_PRODUCTS } from "./seed";
 import { MAX_FRANJAS, WEEK_ORDER, isHHMM } from "@/utils/horarios";
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
@@ -43,29 +42,6 @@ export function cleanComida(raw) {
   // Se guarda en `medallones`: las reglas compartidas de CardCloude rechazan cualquier otro campo.
   if (maxSabores > 0) out.medallones = maxSabores;
   return out;
-}
-
-/**
- * Carga la carta base (15 sabores, cucuruchos, 1/4, 1/2, 1 kg y toppings).
- * Solo agrega lo que falta: si ya hay un producto con el mismo nombre, no lo toca.
- * Devuelve cuántos agregó.
- */
-export async function seedComidas(local) {
-  const db = getDb();
-  const existing = await getComidas(local);
-  const names = new Set(Object.values(existing).map((c) => String(c?.nombre || "").trim().toLowerCase()));
-  const patch = {};
-  for (const p of SEED_PRODUCTS) {
-    if (names.has(p.nombre.toLowerCase())) continue;
-    const key = push(ref(db, `locales/${local}/comidas`)).key;
-    patch[key] = cleanComida(p);
-  }
-  const added = Object.keys(patch).length;
-  if (added) {
-    await update(ref(db, `locales/${local}/comidas`), patch);
-    afterSave(local);
-  }
-  return added;
 }
 
 export async function getComidas(local) {

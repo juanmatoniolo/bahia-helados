@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ChevronRight, MapPin } from "lucide-react";
-import { SITE_NAME, fullAddress } from "@/lib/site";
+import { SITE_NAME, directionsUrl, fullAddress } from "@/lib/site";
 import { getStatus } from "@/utils/horarios";
 import { ISO_PATH, ISO_VIEWBOX } from "./isotipo-path";
 import s from "./menu.module.css";
@@ -44,19 +44,25 @@ export default function Hero({ datos, horarios, onInfo, asTitle = true }) {
       <div className={s.heroInner}>
         <div className={s.heroText}>
           <Title>
-            <img className={s.heroLogo} src="/logo-bahia.svg" alt={name} width={188} height={132} fetchPriority="high" />
+            <img className={s.heroLogo} src="/logo-bahia-texto.svg" alt={name} width={188} height={90} fetchPriority="high" />
           </Title>
-          <button type="button" className={s.statusBtn} onClick={onInfo} aria-haspopup="dialog">
-            <StatusPill status={status} />
-            {status?.detail ? <span className={s.statusDetail}>{status.detail}</span> : null}
-            <ChevronRight size={18} aria-hidden className={s.statusChevron} />
-          </button>
-          {datos.direccion ? (
-            <p className={s.heroAddress}>
-              <MapPin size={15} aria-hidden />
-              <span>{fullAddress(datos.direccion)}</span>
-            </p>
-          ) : null}
+          <div className={s.heroMeta}>
+            <button type="button" className={s.statusBtn} onClick={onInfo} aria-haspopup="dialog">
+              <StatusPill status={status} />
+              {status?.detail ? <span className={s.statusDetail}>{status.detail}</span> : null}
+              <ChevronRight size={18} aria-hidden className={s.statusChevron} />
+            </button>
+            {datos.direccion ? (
+              <a className={s.heroAddress} href={directionsUrl(datos.direccion)} target="_blank" rel="noopener noreferrer">
+                <MapPin size={16} aria-hidden />
+                {/* Solo la calle, para que entre en la misma línea que los horarios. La ciudad va en el link. */}
+                <span className={s.heroStreet}>{datos.direccion}</span>
+                <span className="visually-hidden">
+                  {fullAddress(datos.direccion).slice(datos.direccion.length)}: cómo llegar en Google Maps, se abre en otra pestaña
+                </span>
+              </a>
+            ) : null}
+          </div>
         </div>
       </div>
     </header>

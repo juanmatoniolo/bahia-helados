@@ -3,7 +3,7 @@
 const CACHE = "bahia-v1";
 // En localhost no se cachea nada: los chunks de desarrollo cambian sin cambiar de nombre.
 const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(self.location.hostname);
-const PRECACHE = ["/", "/logo-bahia.svg", "/isotipo.svg", "/icons/icon-192.png"];
+const PRECACHE = ["/", "/logo-bahia-texto.svg", "/isotipo.svg", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
