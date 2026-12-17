@@ -12,7 +12,8 @@ export const OG_SIZE = { width: 1200, height: 630 };
 const assets = join(process.cwd(), "src/assets/og");
 const fontPromise = readFile(join(assets, "RedHatDisplay-800.woff"));
 const svgData = (name) => readFile(join(process.cwd(), "public", name), "utf8").then((x) => `data:image/svg+xml;base64,${Buffer.from(x).toString("base64")}`);
-const logoPromise = svgData("logo-bahia.svg");
+// Mismo logo que el encabezado de la carta: "bahia" + "Delicias Heladas", sin el cartel Boulevard.
+const logoPromise = svgData("logo-bahia-texto.svg");
 const isoFucsiaPromise = readFile(join(process.cwd(), "public/isotipo.svg"), "utf8").then(
   (x) => `data:image/svg+xml;base64,${Buffer.from(x.replace(/fill="#[0-9A-Fa-f]{6}"/, `fill="${BRAND.pink}"`)).toString("base64")}`
 );
@@ -69,7 +70,7 @@ export function SiteCard({ images }) {
     <div style={frame}>
       <img src={images.isoFucsia} width={800} height={765} style={{ position: "absolute", right: -130, top: -70 }} alt="" />
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "60px 72px 54px", width: "100%" }}>
-        <img src={images.logo} width={540} height={380} alt="" />
+        <img src={images.logo} width={560} height={267} alt="" />
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 48, lineHeight: 1.1 }}>Elegí tus sabores y pedí por WhatsApp</div>
           <div style={{ fontSize: 32, marginTop: 8, color: BRAND.blush }}>{`${SITE_CITY}, ${SITE_PROVINCE}`}</div>
@@ -95,7 +96,7 @@ export function ProductCard({ name, detail, price, image, images }) {
           <div style={{ fontSize: 68, marginTop: 14 }}>{price}</div>
           {detail ? <div style={{ fontSize: 32, marginTop: 12, color: BRAND.blush }}>{detail}</div> : null}
         </div>
-        <img src={images.logo} width={256} height={180} alt="" />
+        <img src={images.logo} width={280} height={133} alt="" />
       </div>
     </div>
   );
