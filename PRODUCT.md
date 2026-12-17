@@ -1,0 +1,47 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+Clientes de Bahia Helados en Chajarí, Entre Ríos (Argentina), casi siempre desde el celular. Llegan desde un link compartido en Instagram o WhatsApp, o buscando heladería en Chajarí en Google. Su objetivo: ver la carta y si el local está abierto, elegir y personalizar productos, y mandar el pedido por WhatsApp en menos de un minuto.
+
+Usuario secundario: la dueña o el dueño, que edita sabores, precios, horarios, dirección, alias y redes desde `/dashboard`.
+
+## Product Purpose
+Carta online y armador de pedidos de Bahia Helados. Convierte la navegación en un pedido listo para enviar por WhatsApp (productos, sabores elegidos, tamaño, notas, entrega o retiro, forma de pago, total). Éxito: más pedidos completos llegando por WhatsApp, y que el sitio se encuentre en Google y se comparta con una vista previa correcta.
+
+## Positioning
+Heladería local en Chajarí con carta propia que el dueño actualiza, con pedidos directo al WhatsApp del local y sin marketplace de por medio.
+
+## Operating Context
+- Los pedidos salen por `wa.me` con un mensaje armado; no hay backend de pagos ni de pedidos.
+- Entrega a domicilio o retiro en el local. Pago en efectivo o transferencia (alias mostrado al confirmar).
+- Los horarios son rangos por día editados en el panel; el sitio muestra estado abierto/cerrado.
+- El sitio se comparte como link en WhatsApp e Instagram, así que la vista previa (Open Graph) importa.
+
+## Capabilities and Constraints
+- Next.js 16 App Router (JavaScript) con Cache Components, CSS Modules + tokens en `globals.css`, Firebase Realtime Database + Auth, Cloudinary para fotos.
+- Categorías: Sabores, Cucuruchos, 1/4 kg, 1/2 kg, 1 kg y Toppings. Los sabores son productos sin precio de la categoría Sabores; los toppings tienen precio y se suman al producto.
+- Cada tamaño tiene un máximo de sabores editable en el panel, guardado en `medallones` (reglas compartidas de CardCloude). Cucuruchos y potes aceptan toppings.
+- Dirección real, WhatsApp, alias y redes salen del panel. Nunca hardcodearlos.
+- Las fotos de producto son las reales del local (subidas a Cloudinary o links de Google Drive).
+
+## Brand Commitments
+- Nombre: "Bahia Helados", con el lema "Delicias Heladas". Logo: `public/logo-bahia.svg`; isotipo: `public/isotipo.svg`.
+- Paleta: magenta `#CC1275`, fucsia `#EB067A`, rosa claro `#FAC7C9`.
+- Tipografía: Red Hat Display (títulos) y Red Hat Text (cuerpo).
+- Voz: español rioplatense con voseo, informal, cálida y directa ("Pedí", "Elegí", "Mirá la carta").
+
+## Evidence on Hand
+- Logo, fotos de producto desde la base de datos.
+- No inventar testimonios, precios ni tiempos de entrega más allá de lo que tenga la base de datos.
+
+## Product Principles
+1. Phone first: cada decisión se evalúa a 360-430px de ancho, con un pulgar.
+2. El pedido tiene que llegar completo y correcto a WhatsApp.
+3. Los datos del dueño son la fuente de verdad; el sitio nunca contradice el panel.
+4. Compartible y encontrable: cada link y cada búsqueda muestra la marca real.

@@ -1,0 +1,239 @@
+/* Tokens de marca: Bahia Delicias Heladas. Cambiar de marca = cambiar estos tokens. */
+:root {
+  --brand: #cc1275; /* magenta del logo: admite texto blanco (contraste 5,4) */
+  --brand-mark: #e00878; /* fucsia apenas más oscuro: admite texto chico encima */
+  --blush: #fac7c9;
+  --ink: #3a0a22;
+
+  --bg: #fff6f7;
+  --surface: #ffffff;
+  --surface-2: #fff0f2;
+  --surface-3: #fde3e6;
+  --line: rgba(58, 10, 34, 0.1);
+  --line-strong: rgba(58, 10, 34, 0.48);
+
+  --text: var(--ink);
+  --text-muted: #74475c;
+  --text-faint: #7d5568;
+
+  --accent: var(--brand);
+  --accent-fill: var(--brand);
+  --accent-fill-hover: #a90d60;
+  --accent-soft: #ffe9f2;
+  --on-accent: #ffffff;
+
+  --ok: #17703e;
+  --ok-soft: #e0f5e8;
+  --warn: #8a5300;
+  --warn-soft: #fff3dc;
+  --danger: #b3201f;
+
+  --radius-sm: 10px;
+  --radius: 18px;
+  --radius-lg: 26px;
+  --shadow: 0 10px 30px rgba(58, 10, 34, 0.16);
+  --shadow-up: 0 -8px 30px rgba(58, 10, 34, 0.18);
+
+  --header-h: 56px;
+  --nav-h: 56px;
+  --tap: 44px;
+  --gutter: 16px;
+  --maxw: 760px;
+
+  --font-display: var(--font-redhat-display), system-ui, sans-serif;
+  --font-body: var(--font-redhat-text), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--nav-h) + 16px);
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Botones compartidos */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 0 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  transition: background-color 0.15s, transform 0.1s, border-color 0.15s;
+  text-align: center;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-fill-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+}
+
+.btn-ghost {
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+.btn-whatsapp {
+  background: #14753b;
+  color: #fff;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-lg {
+  min-height: 54px;
+  font-size: 16px;
+}
+
+/* Campos de formulario compartidos */
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field > span,
+.label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 16px; /* evita zoom en iOS */
+}
+
+.input::placeholder {
+  color: var(--text-faint);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+textarea.input {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.error-text {
+  font-size: 14px;
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
