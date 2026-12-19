@@ -5,7 +5,7 @@ import { Trash2 } from "lucide-react";
 import Loading from "@/components/Loading";
 import { deleteComida, getComida, saveComida } from "@/lib/admin-data";
 import { authError } from "@/lib/session";
-import { CATEGORIES, FLAVOR_CATEGORY, MAX_FLAVORS, MIN_FLAVORS, TOPPING_CATEGORY, categoryOf, flavorLimit, toppingsAllowed } from "@/lib/site";
+import { CATEGORIES, CATEGORY_GROUPS, DEFAULT_FLAVORS, MAX_FLAVORS, MIN_FLAVORS, TOPPING_CATEGORY, categoryOf, flavorLimit, isFlavorCategory, toppingsAllowed } from "@/lib/site";
 import { useDashboard } from "./DashboardShell";
 import ImageUploader from "./ImageUploader";
 import PublishPreview from "./PublishPreview";
@@ -14,13 +14,12 @@ import s from "./dashboard.module.css";
 const EMPTY = {
   nombre: "",
   descripcion: "",
-  categoria: FLAVOR_CATEGORY,
+  categoria: "sabores-crema",
   valor: "",
   oferta: false,
   valorOferta: "",
   imagen: "",
   maxSabores: 0,
-  aceptaToppings: false,
   oculto: false,
 };
 
@@ -28,7 +27,7 @@ const EMPTY = {
  * Next conserva el estado de la página al navegar (Activity). Tras guardar o borrar se cambia la
  * key al ocultarse, así el formulario y sus hijos vuelven limpios. Un borrador sin guardar se conserva.
  */
-export default function ComidaForm({ id = null }) {
+export default function ComidaForm({ id = null, preset = null }) {
   const [version, setVersion] = useState(0);
   const finished = useRef(false);
   const visible = useRef(false);
@@ -50,13 +49,13 @@ export default function ComidaForm({ id = null }) {
     else setVersion((v) => v + 1);
   }
 
-  return <ComidaEditor key={version} id={id} onFinished={onFinished} />;
+  return <ComidaEditor key={version} id={id} preset={preset} onFinished={onFinished} />;
 }
 
-function ComidaEditor({ id, onFinished }) {
+function ComidaEditor({ id, preset, onFinished }) {
   const { local } = useDashboard();
   const router = useRouter();
-  const [form, setForm] = useState(id ? null : EMPTY);
+  const [form, setForm] = useState(id ? null : { ...EMPTY, ...preset });
   const [original, setOriginal] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -72,13 +71,12 @@ function ComidaEditor({ id, onFinished }) {
           setNotFound(true);
           return;
         }
-        const categoria = categoryOf(c.categoria);
+        const categoria = categoryOf(c.categoria, c.nombre);
         setForm({
           ...EMPTY,
           ...c,
           categoria,
           maxSabores: flavorLimit(categoria, c.maxSabores ?? c.medallones),
-          aceptaToppings: toppingsAllowed(categoria, c.aceptaToppings),
           valor: String(c.valor ?? ""),
           valorOferta: c.valorOferta ? String(c.valorOferta) : "",
           descripcion: c.descripcion || "",
@@ -94,7 +92,7 @@ function ComidaEditor({ id, onFinished }) {
   if (notFound) return <p className="hint">Ese producto ya no existe.</p>;
   if (!form) return <Loading />;
 
-  const isSabor = form.categoria === FLAVOR_CATEGORY;
+  const isSabor = isFlavorCategory(form.categoria);
   const isTopping = form.categoria === TOPPING_CATEGORY;
   const noun = isSabor ? "sabor" : isTopping ? "topping" : "producto";
 
@@ -152,12 +150,12 @@ function ComidaEditor({ id, onFinished }) {
               value={form.categoria}
               onChange={(e) => {
                 const categoria = e.target.value;
-                setForm((f) => ({ ...f, categoria, maxSabores: flavorLimit(categoria, null), aceptaToppings: toppingsAllowed(categoria, null) }));
+                setForm((f) => ({ ...f, categoria, maxSabores: flavorLimit(categoria, null) }));
               }}
             >
-              {CATEGORIES.map((c) => (
+              {CATEGORIES.filter((c) => c.id !== "otros" || form.categoria === "otros").map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.label}
+                  {c.group ? `${CATEGORY_GROUPS[c.group]}: ${c.label}` : c.label}
                 </option>
               ))}
             </select>
@@ -195,7 +193,7 @@ function ComidaEditor({ id, onFinished }) {
           </h2>
 
           {isSabor ? (
-            <p className="hint">Los sabores no llevan precio: el cliente los elige dentro de cada tamaño.</p>
+            <p className="hint">Los sabores no llevan precio: el cliente los elige dentro de cada tamaño. Si es de agua o de crema se define en Categoría.</p>
           ) : isTopping ? (
             <label className="field">
               <span>Precio del topping ($)</span>
@@ -232,7 +230,7 @@ function ComidaEditor({ id, onFinished }) {
               <label className="field">
                 <span>¿Cuántos sabores puede elegir el cliente?</span>
                 <select className="input" value={form.maxSabores} onChange={(e) => set("maxSabores")(Number(e.target.value))}>
-                  {form.categoria === "otros" ? <option value={0}>No lleva sabores</option> : null}
+                  {!DEFAULT_FLAVORS[form.categoria] ? <option value={0}>No lleva sabores</option> : null}
                   {Array.from({ length: MAX_FLAVORS - MIN_FLAVORS + 1 }, (_, i) => i + MIN_FLAVORS).map((n) => (
                     <option key={n} value={n}>
                       {n === 1 ? "Hasta 1 sabor" : `Hasta ${n} sabores`}
@@ -241,7 +239,7 @@ function ComidaEditor({ id, onFinished }) {
                 </select>
               </label>
 
-              {toppingsAllowed(form.categoria) ? (
+              {toppingsAllowed(form.categoria, form.maxSabores) ? (
                 <p className="hint">En la carta el cliente puede sumarle los toppings que tengas cargados.</p>
               ) : null}
             </>

@@ -54,6 +54,19 @@
   margin-top: 1px;
 }
 
+/* Queda fijo debajo del encabezado mientras dura la hora feliz. */
+.happy {
+  position: sticky;
+  top: calc(var(--header-h) + 8px);
+  z-index: 9;
+  margin: 16px var(--gutter) 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--happy);
+  color: var(--ink);
+  font-weight: 700;
+}
+
 .block {
   padding: 22px var(--gutter) 6px;
 }
@@ -346,4 +359,48 @@
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* En el celular el total y el botón siguen el orden normal de la página. */
+.summary {
+  display: contents;
+}
+
+@media (min-width: 1000px) {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-content: start;
+    column-gap: 24px;
+    max-width: 1120px;
+    padding-bottom: 60px;
+  }
+  .page > * {
+    grid-column: 1;
+  }
+  .page > .top,
+  .page > .notice,
+  .page > .happy,
+  .page > .empty {
+    grid-column: 1 / -1;
+  }
+  .page > .summary {
+    display: block;
+    position: sticky;
+    top: calc(var(--header-h) + 64px);
+    grid-column: 2;
+    grid-row: 5 / span 2;
+    align-self: start;
+  }
+  .page > .block:nth-last-child(3) {
+    grid-row: 5;
+  }
+  .page > .block:nth-last-child(2) {
+    grid-row: 6;
+  }
+  .sendBar {
+    position: static;
+    padding: 12px var(--gutter);
+    background: none;
+  }
 }

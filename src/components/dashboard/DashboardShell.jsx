@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect } from "react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { CalendarClock, ExternalLink, LogOut, Package, Plus, Shield, Store } from "lucide-react";
+import { Bike, CalendarClock, ExternalLink, LogOut, Package, Plus, Shield, Store } from "lucide-react";
 import Loading from "@/components/Loading";
 import { canEdit, logout, profileLocales, useSession } from "@/lib/session";
 import s from "./dashboard.module.css";
@@ -56,6 +56,7 @@ export default function DashboardShell({ children }) {
     { href: `${base}/agregar`, label: "Agregar", icon: Plus },
     { href: `${base}/datos`, label: "Datos", icon: Store },
     { href: `${base}/horarios`, label: "Horarios", icon: CalendarClock },
+    { href: `${base}/happy`, label: "Envío gratis", icon: Bike },
   ];
   const isActive = (i) => (i.exact ? pathname === i.href || pathname.startsWith(`${base}/editar`) : pathname.startsWith(i.href));
   const several = session.profile?.superadmin || profileLocales(session.profile).length > 1;

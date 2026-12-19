@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { groupByCategory } from "@/lib/menu-shared";
 import CartBar from "./CartBar";
 import CategoryNav from "./CategoryNav";
-import FlavorSection, { ToppingSection } from "./FlavorSection";
+import FlavorSection from "./FlavorSection";
+import HappyBanner, { HappyBar, useHappy } from "./HappyBanner";
 import Hero from "./Hero";
 import InfoSheet from "./InfoSheet";
 import ProductRow from "./ProductRow";
@@ -14,18 +15,19 @@ import VisitTracker from "./VisitTracker";
 import s from "./menu.module.css";
 
 export default function MenuApp({ data, spotlightId = null, footer = true }) {
-  const { productos, datos, horarios } = data;
+  const { productos, datos, horarios, happy } = data;
   const { sabores, toppings = [] } = data;
   const productGroups = useMemo(() => groupByCategory(productos), [productos]);
   const groups = useMemo(
     () => [
-      ...(sabores.length ? [{ id: "sabores", label: "Sabores" }] : []),
       ...productGroups,
-      ...(toppings.length ? [{ id: "toppings", label: "Toppings" }] : []),
+      ...(sabores.length ? [{ id: "sabores", label: "Sabores" }] : []),
     ],
-    [sabores, productGroups, toppings],
+    [sabores, productGroups],
   );
   const spotlight = spotlightId ? productos.find((p) => p.id === spotlightId && !p.oculto) : null;
+
+  const hh = useHappy({ datos, horarios, happy });
 
   const [selected, setSelected] = useState(null);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -41,9 +43,14 @@ export default function MenuApp({ data, spotlightId = null, footer = true }) {
     <div className={s.page}>
       <Hero datos={datos} horarios={horarios} onInfo={() => setInfoOpen(true)} asTitle={!spotlight} />
 
+      <HappyBanner now={hh} />
+
       {spotlight ? <Spotlight product={spotlight} onOpen={setSelected} /> : null}
 
-      <CategoryNav groups={groups} />
+      <div className={s.sticky}>
+        <CategoryNav groups={groups} />
+        {hh?.active ? <HappyBar now={hh} /> : null}
+      </div>
 
       <main className={s.main} id="carta">
         {sabores.length === 0 && productos.length === 0 ? (
@@ -53,12 +60,13 @@ export default function MenuApp({ data, spotlightId = null, footer = true }) {
           </div>
         ) : (
           <>
-            <FlavorSection sabores={sabores} />
             {productGroups.map((g) => (
             <section key={g.id} id={`cat-${g.id}`} className={s.section} aria-labelledby={`h-${g.id}`}>
-              <h2 id={`h-${g.id}`} className={s.sectionTitle}>
-                {g.label}
-              </h2>
+              <div className={s.sectionHead}>
+                <h2 id={`h-${g.id}`} className={s.sectionTitle}>
+                  {g.label}
+                </h2>
+              </div>
               <ul className={s.list}>
                 {g.items.map((p) => (
                   <ProductRow key={p.id} product={p} onOpen={setSelected} />
@@ -66,7 +74,7 @@ export default function MenuApp({ data, spotlightId = null, footer = true }) {
               </ul>
             </section>
             ))}
-            <ToppingSection toppings={toppings} />
+            <FlavorSection sabores={sabores} />
           </>
         )}
       </main>
@@ -82,7 +90,7 @@ export default function MenuApp({ data, spotlightId = null, footer = true }) {
         onClose={() => setSelected(null)}
         onAdded={(p, qty) => setToast(`Agregaste ${qty > 1 ? `${qty} x ` : ""}${p.nombre}`)}
       />
-      <InfoSheet open={infoOpen} onClose={() => setInfoOpen(false)} datos={datos} horarios={horarios} />
+      <InfoSheet open={infoOpen} onClose={() => setInfoOpen(false)} datos={datos} horarios={horarios} happy={happy} />
 
       <div className={s.toast} role="status" aria-live="polite" data-show={toast ? "true" : "false"}>
         {toast}

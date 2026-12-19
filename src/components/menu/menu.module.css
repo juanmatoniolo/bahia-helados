@@ -1,19 +1,16 @@
+/* Los fondos van de lado a lado; --side centra el contenido en el ancho máximo. */
 .page {
-  max-width: var(--maxw);
-  margin: 0 auto;
+  --side: max(var(--gutter), calc((100% - var(--maxw)) / 2 + var(--gutter)));
   min-height: 100dvh;
   padding-bottom: 104px;
 }
 
 /* ---------- Hero ---------- */
-/* Franja magenta de lado a lado, aunque el contenido tenga ancho máximo. */
 .hero {
   position: relative;
-  padding: calc(22px + env(safe-area-inset-top)) var(--gutter) 18px;
+  padding: calc(22px + env(safe-area-inset-top)) var(--side) 18px;
   background: var(--brand);
   color: #fff;
-  box-shadow: 0 0 0 100vmax var(--brand);
-  clip-path: inset(0 -100vmax);
 }
 
 /* El trazo del isotipo, gigante y en el fucsia del cartel. Se recorta para no ensanchar la página. */
@@ -165,13 +162,160 @@
   background: var(--accent);
 }
 
+/* ---------- Happy Helado ---------- */
+.happy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 16px var(--side) 12px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--happy);
+  color: var(--ink);
+  animation: happyIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.happyPop {
+  flex: none;
+  width: 60px;
+  height: auto;
+  transform-origin: 50% 95%;
+  transform: rotate(-8deg);
+  animation: happyWiggle 2.4s ease-in-out infinite;
+}
+
+.happyText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.happyTitle {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(22px, 6.4vw, 30px);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.happyDeal {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.happyTime {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.happySoon {
+  padding: 11px var(--side);
+  background: var(--happy);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.happySoon strong {
+  display: block;
+  font-size: 15px;
+}
+
+/* Cuelga de la barra fija sin ocupar lugar, para que la carta no salte al aparecer. */
+.happyBar {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px var(--gutter);
+  background: var(--happy);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.2;
+  box-shadow: 0 6px 14px rgb(58 10 34 / 0.12);
+  transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+}
+
+.happyBar[data-show="false"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.happyTag {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 900;
+}
+
+.happyBarTime {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Que los títulos no queden debajo del aviso al tocar una categoría. */
+:global(html):has(.happyBar) {
+  scroll-padding-top: calc(var(--nav-h) + 52px);
+}
+
+@keyframes happyIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes happyWiggle {
+  0%,
+  60%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  70%,
+  90% {
+    transform: rotate(9deg);
+  }
+  80% {
+    transform: rotate(-12deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .happy,
+  .happyPop {
+    animation: none;
+  }
+}
+
+.infoHappy {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--happy-soft);
+}
+
 /* ---------- Category nav ---------- */
-.catNav {
+.sticky {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgb(255 246 247 / 0.94);
-  backdrop-filter: saturate(1.4) blur(10px);
+  background: var(--bg);
+}
+
+.catNav {
   border-bottom: 1px solid var(--line);
 }
 
@@ -179,7 +323,7 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 6px var(--gutter);
+  padding: 6px var(--side);
   scrollbar-width: none;
   scroll-padding-inline: var(--gutter);
 }
@@ -220,7 +364,7 @@
 }
 
 .section {
-  padding: 28px var(--gutter) 4px;
+  padding: 28px var(--side) 4px;
 }
 
 .sectionTitle {
@@ -467,8 +611,16 @@
   color: var(--text-muted);
 }
 
-.flavorMore {
-  margin-top: 14px;
+.flavorType + .flavorType {
+  margin-top: 22px;
+}
+
+.flavorTypeTitle {
+  margin-bottom: 8px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--brand);
 }
 
 .flavorHint {
@@ -564,10 +716,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.flavorTag .toppingPrice {
-  color: var(--brand);
-}
-
 /* ---------- Product sheet ---------- */
 .sheetImg {
   display: block;
@@ -642,7 +790,7 @@
 
 /* ---------- Spotlight ---------- */
 .spotlight {
-  padding: 0 var(--gutter) 12px;
+  padding: 0 var(--side) 12px;
 }
 
 .backLink {
@@ -839,7 +987,7 @@
   display: grid;
   justify-items: center;
   gap: 8px;
-  padding: 40px var(--gutter) 24px;
+  padding: 40px var(--side) 24px;
   margin-top: 24px;
   border-top: 1px solid var(--line);
   text-align: center;
@@ -864,6 +1012,22 @@
   min-height: var(--tap);
   display: inline-flex;
   align-items: center;
+}
+
+.credit {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.credit a {
+  display: inline-block;
+  padding: 6px 2px;
+}
+
+.credit a:hover {
+  color: var(--text);
+  text-decoration: underline;
 }
 
 .footerSocial {
@@ -925,5 +1089,138 @@
   .rowImg {
     width: 128px;
     height: 128px;
+  }
+}
+
+/* ---------- Escritorio ---------- */
+@media (min-width: 1000px) {
+  .page {
+    --maxw: 1200px;
+    --gutter: 32px;
+  }
+  .heroText {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 32px;
+  }
+  .heroInner {
+    justify-items: stretch;
+  }
+  .heroMeta {
+    justify-content: flex-end;
+  }
+  .heroMark {
+    right: 18%;
+    top: -60px;
+    width: 460px;
+  }
+  .statusDetail,
+  .heroAddress {
+    font-size: 16px;
+  }
+
+  .happy {
+    gap: 24px;
+    margin-block: 24px 16px;
+    padding: 18px 28px;
+  }
+  .happyPop {
+    width: 72px;
+  }
+  .happyTitle {
+    font-size: 38px;
+  }
+  .happyDeal {
+    font-size: 19px;
+  }
+  .happyTime {
+    flex-basis: auto;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 16px;
+  }
+  .happySoon {
+    text-align: center;
+    font-size: 16px;
+  }
+  .happySoon strong {
+    display: inline;
+    margin-inline-end: 8px;
+    font-size: 16px;
+  }
+
+  .catScroller {
+    padding-block: 10px;
+  }
+
+  /* Título a la izquierda y productos a la derecha, en dos columnas. */
+  .section {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 40px;
+    padding-block: 36px;
+  }
+  .section + .section::before {
+    content: "";
+    grid-column: 1 / -1;
+    margin-bottom: -4px;
+    border-top: 1px solid var(--line);
+  }
+  .sectionHead {
+    position: sticky;
+    top: calc(var(--nav-h) + 68px);
+    align-self: start;
+  }
+  .sectionTitle {
+    font-size: 36px;
+  }
+  .section + .section {
+    padding-top: 0;
+  }
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) 148px;
+    padding: 16px;
+  }
+  .rowImg {
+    width: 148px;
+    height: 148px;
+  }
+  .rowName {
+    font-size: 19px;
+  }
+  .row:hover {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+  .flavorTags {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 28px;
+  }
+
+  .spotlight {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 0 40px;
+    align-items: center;
+    padding-block: 12px 28px;
+  }
+  .backLink {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .cartBar {
+    left: auto;
+    padding: 0 32px 24px;
+    background: none;
+  }
+  .cartBtn {
+    width: 360px;
   }
 }

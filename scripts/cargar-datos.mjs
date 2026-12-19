@@ -66,7 +66,8 @@ if (!login.ok) {
 }
 const auth = `auth=${encodeURIComponent(session.idToken)}`;
 
-const h = await fetch(`${db}/locales/${local}/horarios.json?${auth}`, { method: "PUT", body: JSON.stringify(HORARIOS) });
+// PATCH: conserva el Happy Helado, guardado en el mismo nodo.
+const h = await fetch(`${db}/locales/${local}/horarios.json?${auth}`, { method: "PATCH", body: JSON.stringify(HORARIOS) });
 console.log(h.ok ? "Horarios cargados." : `Horarios: error ${h.status} ${await h.text()}`);
 
 const d = await fetch(`${db}/locales/${local}/datos.json?${auth}`, { method: "PATCH", body: JSON.stringify({ direccion: DIRECCION }) });

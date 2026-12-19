@@ -2,14 +2,36 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Copy, Plus, X } from "lucide-react";
 import Loading from "@/components/Loading";
-import { getHorarios, saveHorarios } from "@/lib/admin-data";
+import { getHorarios, saveHappy, saveHorarios } from "@/lib/admin-data";
 import { authError } from "@/lib/session";
-import { DAY_LABELS, MAX_FRANJAS, WEEK_ORDER, franjasText, isHHMM, normalizeHorarios, toMinutes } from "@/utils/horarios";
+import { DAY_LABELS, MAX_FRANJAS, WEEK_ORDER, franjasText, isHHMM, normalizeHappy, normalizeHorarios, toMinutes } from "@/utils/horarios";
 import { useDashboard } from "./DashboardShell";
 import dash from "./dashboard.module.css";
 import s from "./horarios.module.css";
 
-const DEFAULT_FRANJA = { desde: "20:00", hasta: "00:00" };
+// El mismo editor sirve para la atención y para el Happy Helado: cambian los textos y el turno inicial.
+const ATENCION = {
+  normalize: normalizeHorarios,
+  save: saveHorarios,
+  franja: { desde: "20:00", hasta: "00:00" },
+  on: "abierto",
+  offAction: "Marcar cerrado",
+  offDone: "Cerraste",
+  offLabel: "Cerrado",
+  saveLabel: "Guardar horarios",
+  saved: "Horarios guardados.",
+};
+const HAPPY = {
+  normalize: normalizeHappy,
+  save: saveHappy,
+  franja: { desde: "18:00", hasta: "20:00" },
+  on: "con envío gratis",
+  offAction: "Sin envío gratis",
+  offDone: "Sacaste el envío gratis de",
+  offLabel: "Sin envío gratis",
+  saveLabel: "Guardar envío gratis",
+  saved: "Envío gratis guardado.",
+};
 const DAY_SHORT = { lunes: "Lun", martes: "Mar", miercoles: "Mié", jueves: "Jue", viernes: "Vie", sabado: "Sáb", domingo: "Dom" };
 const WEEKDAYS = ["lunes", "martes", "miercoles", "jueves", "viernes"];
 const SHORTCUTS = [
@@ -44,7 +66,7 @@ function FranjasEditor({ franjas, onChange, name }) {
           <button type="button" className={s.remove} disabled={franjas.length === 1} aria-label={`Quitar turno ${i + 1} de ${name}`} onClick={() => onChange(franjas.filter((_, j) => j !== i))}>
             <X size={18} aria-hidden />
           </button>
-          {isHHMM(f.desde) && isHHMM(f.hasta) && f.desde !== f.hasta && toMinutes(f.hasta) <= toMinutes(f.desde) ? <span className={`hint ${s.note}`}>Cierra al día siguiente</span> : null}
+          {isHHMM(f.desde) && isHHMM(f.hasta) && f.desde !== f.hasta && toMinutes(f.hasta) <= toMinutes(f.desde) ? <span className={`hint ${s.note}`}>Termina al día siguiente</span> : null}
         </div>
       ))}
       {franjas.length < MAX_FRANJAS ? (
@@ -56,13 +78,13 @@ function FranjasEditor({ franjas, onChange, name }) {
   );
 }
 
-export function HorariosEditor({ initial, onSave }) {
+export function HorariosEditor({ initial, onSave, kind = ATENCION }) {
   const [week, setWeek] = useState(() => cleanWeek(initial));
   const [baseline, setBaseline] = useState(() => JSON.stringify(cleanWeek(initial)));
   const [days, setDays] = useState(WEEKDAYS);
   const [bulk, setBulk] = useState(() => {
     const first = WEEK_ORDER.find((k) => !initial[k].cerrado && initial[k].franjas.length);
-    return first ? copyFranjas(initial[first].franjas) : [{ ...DEFAULT_FRANJA }];
+    return first ? copyFranjas(initial[first].franjas) : [{ ...kind.franja }];
   });
   const [openDay, setOpenDay] = useState(null);
   const [notice, setNotice] = useState("");
@@ -91,7 +113,7 @@ export function HorariosEditor({ initial, onSave }) {
       for (const k of days) next[k] = cerrado ? { cerrado: true, franjas: [] } : { cerrado: false, franjas: copyFranjas(bulk) };
       return next;
     });
-    return setNotice(`${cerrado ? "Cerraste" : "Aplicaste el horario a"} ${daysText(days.length)}. Falta guardar.`);
+    return setNotice(`${cerrado ? kind.offDone : "Aplicaste el horario a"} ${daysText(days.length)}. Falta guardar.`);
   }
 
   function copyDayToBulk(k) {
@@ -114,7 +136,7 @@ export function HorariosEditor({ initial, onSave }) {
       await onSave(clean);
       setBaseline(JSON.stringify(clean));
       setNotice("");
-      setStatus({ saving: false, msg: "Horarios guardados.", error: "" });
+      setStatus({ saving: false, msg: kind.saved, error: "" });
     } catch (err) {
       setStatus({ saving: false, msg: "", error: authError(err) });
     }
@@ -148,7 +170,7 @@ export function HorariosEditor({ initial, onSave }) {
 
         <div className={s.bulkActions}>
           <button type="button" className="btn btn-primary" disabled={!days.length} onClick={() => applyBulk(false)}>Aplicar a {daysText(days.length)}</button>
-          <button type="button" className="btn" disabled={!days.length} onClick={() => applyBulk(true)}>Marcar cerrado</button>
+          <button type="button" className="btn" disabled={!days.length} onClick={() => applyBulk(true)}>{kind.offAction}</button>
         </div>
         {notice ? <p className={s.notice} role="status">{notice}</p> : null}
       </section>
@@ -163,12 +185,12 @@ export function HorariosEditor({ initial, onSave }) {
               <li key={k}>
                 <div className={s.dayHead}>
                   <label className={s.switch}>
-                    <input type="checkbox" role="switch" checked={!d.cerrado} onChange={(e) => toggleOpen(k, e.target.checked)} aria-label={`${DAY_LABELS[k]} abierto`} />
+                    <input type="checkbox" role="switch" checked={!d.cerrado} onChange={(e) => toggleOpen(k, e.target.checked)} aria-label={`${DAY_LABELS[k]} ${kind.on}`} />
                     <span aria-hidden />
                   </label>
                   <button type="button" className={s.dayToggle} disabled={d.cerrado} aria-expanded={expanded} onClick={() => setOpenDay(expanded ? null : k)}>
                     <strong>{DAY_LABELS[k]}</strong>
-                    <small>{franjasText(clean[k])}</small>
+                    <small>{clean[k].cerrado ? kind.offLabel : franjasText(clean[k])}</small>
                     {d.cerrado ? null : <ChevronDown size={18} aria-hidden />}
                   </button>
                 </div>
@@ -191,7 +213,7 @@ export function HorariosEditor({ initial, onSave }) {
           {status.msg ? <p className={dash.ok} role="status">{status.msg}</p> : null}
           {dirty ? (
             <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={status.saving}>
-              {status.saving ? "Guardando..." : "Guardar horarios"}
+              {status.saving ? "Guardando..." : kind.saveLabel}
             </button>
           ) : null}
         </div>
@@ -200,7 +222,7 @@ export function HorariosEditor({ initial, onSave }) {
   );
 }
 
-export default function HorariosForm() {
+function WeekForm({ kind }) {
   const { local } = useDashboard();
   const [loaded, setLoaded] = useState(null);
   const [error, setError] = useState("");
@@ -208,14 +230,22 @@ export default function HorariosForm() {
   useEffect(() => {
     let alive = true;
     getHorarios(local)
-      .then((raw) => alive && setLoaded({ local, horarios: normalizeHorarios(raw) }))
+      .then((raw) => alive && setLoaded({ local, horarios: kind.normalize(raw) }))
       .catch((e) => alive && setError(authError(e)));
     return () => {
       alive = false;
     };
-  }, [local]);
+  }, [local, kind]);
 
   if (error) return <p className="error-text">{error}</p>;
   if (loaded?.local !== local) return <Loading />;
-  return <HorariosEditor key={local} initial={loaded.horarios} onSave={(value) => saveHorarios(local, value)} />;
+  return <HorariosEditor key={local} initial={loaded.horarios} kind={kind} onSave={(value) => kind.save(local, value)} />;
+}
+
+export default function HorariosForm() {
+  return <WeekForm kind={ATENCION} />;
+}
+
+export function HappyForm() {
+  return <WeekForm kind={HAPPY} />;
 }

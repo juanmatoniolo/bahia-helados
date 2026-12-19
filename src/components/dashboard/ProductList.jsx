@@ -8,8 +8,8 @@ import ProductImage from "@/components/menu/ProductImage";
 import { Price } from "@/components/menu/ProductRow";
 import { setComidaFlag } from "@/lib/admin-data";
 import { getDb } from "@/lib/firebase";
-import { normalizeProducts } from "@/lib/menu-shared";
-import { CATEGORIES, isExtra, isFlavor, unitPrice } from "@/lib/site";
+import { missingItems, normalizeProducts } from "@/lib/menu-shared";
+import { CATEGORIES, CATEGORY_GROUPS, isExtra, isFlavor, unitPrice } from "@/lib/site";
 import { useDashboard } from "./DashboardShell";
 import VisitStats from "./VisitStats";
 import s from "./dashboard.module.css";
@@ -30,7 +30,10 @@ export default function ProductList() {
   if (error) return <p className="error-text">{error}</p>;
   if (!products) return <Loading />;
 
-  const groups = CATEGORIES.map((c) => ({ ...c, items: products.filter((p) => p.categoria === c.id) })).filter((g) => g.items.length);
+  const groups = CATEGORIES.map((c) => {
+    const items = products.filter((p) => p.categoria === c.id);
+    return { ...c, items, missing: missingItems(c, items) };
+  }).filter((g) => g.items.length || g.missing.length);
 
   return (
     <div className={s.stack}>
@@ -44,13 +47,13 @@ export default function ProductList() {
       {products.length === 0 ? (
         <div className={s.card}>
           <p>Todavía no cargaste productos.</p>
-          <p className="hint">Empezá por los sabores y después cargá cucuruchos, 1/4, 1/2 y 1 kg.</p>
+          <p className="hint">Empezá por los sabores y después cargá los potes, tortas, palitos y promos.</p>
         </div>
       ) : (
         groups.map((g) => (
           <section key={g.id} aria-labelledby={`dh-${g.id}`}>
             <h2 id={`dh-${g.id}`} className={s.h2}>
-              {g.label} <small>({g.items.length})</small>
+              {g.group ? `${CATEGORY_GROUPS[g.group]}: ${g.label}` : g.label} <small>({g.items.length})</small>
             </h2>
             <ul className={s.plist}>
               {g.items.map((p) => (
@@ -62,6 +65,7 @@ export default function ProductList() {
                       {isFlavor(p) ? null : <Price product={p} />}
                       {p.oferta ? <span className={s.tag}>Oferta</span> : null}
                       {p.oculto ? <span className={s.tagMuted}>Oculto</span> : null}
+                      {p.categoria === "otros" ? <span className={s.tag}>Elegile una categoría: no se ve en la carta</span> : null}
                       {!isExtra(p) && unitPrice(p) <= 0 ? <span className={s.tag}>Sin precio: no se ve en la carta</span> : null}
                     </div>
                   </div>
@@ -82,6 +86,20 @@ export default function ProductList() {
                 </li>
               ))}
             </ul>
+            {g.missing.length ? (
+              <div className={s.missing}>
+                <span className="hint">Falta cargar:</span>
+                {g.missing.map((name) => (
+                  <Link
+                    key={name}
+                    href={`/dashboard/${local}/agregar?categoria=${g.id}&nombre=${encodeURIComponent(name)}`}
+                    className={s.missingItem}
+                  >
+                    <Plus size={16} aria-hidden /> {name}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
           </section>
         ))
       )}

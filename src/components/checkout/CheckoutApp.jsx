@@ -4,9 +4,10 @@ import Link from "next/link";
 import { ArrowLeft, CircleAlert } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import { priceCart } from "@/components/menu/CartBar";
+import { useHappy } from "@/components/menu/HappyBanner";
 import { useOpenStatus } from "@/components/menu/Hero";
 import { clearCart, useCart } from "@/lib/cart";
-import { allowedBuyer, envioLabel, formatPrice, shippingCost, shippingZone, waNumber, whatsappOrderUrl } from "@/lib/site";
+import { HAPPY_NAME, HAPPY_TEXT, allowedBuyer, envioLabel, formatPrice, shippingCost, shippingZone, waNumber, whatsappOrderUrl } from "@/lib/site";
 import BuyerForm from "./BuyerForm";
 import CartLine from "./CartLine";
 import { buildOrderMessage } from "./message";
@@ -25,10 +26,12 @@ const EMPTY_BUYER = {
 };
 
 export default function CheckoutApp({ data }) {
-  const { productos, sabores, toppings = [], datos, horarios } = data;
+  const { productos, sabores, toppings = [], datos, horarios, happy } = data;
   const items = useCart();
   const { lines, subtotal, count, incomplete } = priceCart(items, productos, sabores, toppings);
   const status = useOpenStatus(horarios);
+  const hh = useHappy({ datos, horarios, happy });
+  const happyNow = Boolean(hh?.active);
   const [savedBuyer, setBuyer] = useState(EMPTY_BUYER);
   const buyer = allowedBuyer(savedBuyer, datos);
   const [errors, setErrors] = useState({});
@@ -61,7 +64,8 @@ export default function CheckoutApp({ data }) {
   }, [savedBuyer]);
 
   const envio = buyer.entrega === "envio";
-  const costoEnvio = envio ? shippingCost(datos, buyer.zona) : 0;
+  const costoEnvio = envio ? shippingCost(datos, buyer.zona, happyNow) : 0;
+  const happyApplied = happyNow && Boolean(shippingZone(buyer.zona).happy);
   const envioPending = envio && costoEnvio === null;
   const total = subtotal + (envioPending ? 0 : costoEnvio);
   const hasPhone = waNumber(datos.whatsapp).length > 10;
@@ -76,7 +80,7 @@ export default function CheckoutApp({ data }) {
       document.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }
-    const { text } = buildOrderMessage({ datos, lines, subtotal, buyer });
+    const { text } = buildOrderMessage({ datos, lines, subtotal, buyer, happyNow });
     setSent(true);
     window.location.assign(whatsappOrderUrl(datos.whatsapp, text));
   }
@@ -110,6 +114,12 @@ export default function CheckoutApp({ data }) {
         </p>
       ) : null}
 
+      {happyNow ? (
+        <p className={s.happy}>
+          ¡Hora feliz! {HAPPY_TEXT} hasta las {hh.hasta}.
+        </p>
+      ) : null}
+
       <section className={s.block} aria-labelledby="h-pedido">
         <h2 id="h-pedido" className={s.blockTitle}>
           Tu pedido
@@ -128,51 +138,53 @@ export default function CheckoutApp({ data }) {
         <h2 id="h-datos" className={s.blockTitle}>
           Tus datos
         </h2>
-        <BuyerForm buyer={buyer} setBuyer={setBuyer} datos={datos} errors={errors} />
+        <BuyerForm buyer={buyer} setBuyer={setBuyer} datos={datos} happyNow={happyNow} errors={errors} />
       </section>
 
-      <section className={s.block} aria-labelledby="h-total">
-        <h2 id="h-total" className="visually-hidden">
-          Total
-        </h2>
-        <dl className={s.totals}>
-          <div>
-            <dt>Subtotal</dt>
-            <dd>{formatPrice(subtotal)}</dd>
-          </div>
-          {envio ? (
+      <div className={s.summary}>
+        <section className={s.block} aria-labelledby="h-total">
+          <h2 id="h-total" className="visually-hidden">
+            Total
+          </h2>
+          <dl className={s.totals}>
             <div>
-              <dt>Envío {shippingZone(buyer.zona).label.charAt(0).toLowerCase() + shippingZone(buyer.zona).label.slice(1)}</dt>
-              <dd>{envioLabel(costoEnvio)}</dd>
+              <dt>Subtotal</dt>
+              <dd>{formatPrice(subtotal)}</dd>
             </div>
-          ) : null}
-          <div className={s.totalRow}>
-            <dt>{envioPending ? "Total sin envío" : "Total"}</dt>
-            <dd>{formatPrice(total)}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <div className={s.sendBar}>
-        {hasPhone ? (
-          <>
-            {incomplete ? (
-              <p className="error-text" role="alert">
-                Falta elegir sabores en tu pedido.
-              </p>
+            {envio ? (
+              <div>
+                <dt>Envío {shippingZone(buyer.zona).label.charAt(0).toLowerCase() + shippingZone(buyer.zona).label.slice(1)}</dt>
+                <dd>{happyApplied ? `Gratis (${HAPPY_NAME})` : envioLabel(costoEnvio)}</dd>
+              </div>
             ) : null}
-            <button type="button" className="btn btn-whatsapp btn-lg btn-block" onClick={send} aria-disabled={incomplete}>
-              <WhatsAppIcon size={20} /> Enviar pedido por WhatsApp
+            <div className={s.totalRow}>
+              <dt>{envioPending ? "Total sin envío" : "Total"}</dt>
+              <dd>{formatPrice(total)}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div className={s.sendBar}>
+          {hasPhone ? (
+            <>
+              {incomplete ? (
+                <p className="error-text" role="alert">
+                  Falta elegir sabores en tu pedido.
+                </p>
+              ) : null}
+              <button type="button" className="btn btn-whatsapp btn-lg btn-block" onClick={send} aria-disabled={incomplete}>
+                <WhatsAppIcon size={20} /> Enviar pedido por WhatsApp
+              </button>
+            </>
+          ) : (
+            <p className="error-text">El local todavía no cargó su WhatsApp. Probá más tarde.</p>
+          )}
+          {sent ? (
+            <button type="button" className={s.clearBtn} onClick={clearCart}>
+              ¿Ya lo enviaste? Vaciar pedido
             </button>
-          </>
-        ) : (
-          <p className="error-text">El local todavía no cargó su WhatsApp. Probá más tarde.</p>
-        )}
-        {sent ? (
-          <button type="button" className={s.clearBtn} onClick={clearCart}>
-            ¿Ya lo enviaste? Vaciar pedido
-          </button>
-        ) : null}
+          ) : null}
+        </div>
       </div>
     </main>
   );

@@ -4,7 +4,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { LOCAL, isExtra, isFlavor, isTopping, unitPrice } from "./site";
 import { normalizeDatos, normalizeProducts } from "./menu-shared";
-import { normalizeHorarios } from "@/utils/horarios";
+import { normalizeHappy, normalizeHorarios } from "@/utils/horarios";
 
 const DB_URL = (process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "").replace(/\/+$/, "");
 
@@ -38,11 +38,12 @@ export async function getLocal(slug = LOCAL) {
   // Los ocultos (sin stock) y los productos sin precio todavía no salen del servidor.
   const visibles = normalizeProducts(comidas).filter((p) => !p.oculto && (isExtra(p) || unitPrice(p) > 0));
   return {
-    productos: visibles.filter((p) => !isExtra(p)),
-    sabores: visibles.filter(isFlavor).map(({ id, nombre, descripcion, imagen }) => ({ id, nombre, descripcion, imagen })),
+    productos: visibles.filter((p) => !isExtra(p) && p.categoria !== "otros"),
+    sabores: visibles.filter(isFlavor).map(({ id, nombre, descripcion, imagen, categoria }) => ({ id, nombre, descripcion, imagen, categoria })),
     toppings: visibles.filter(isTopping).map((t) => ({ id: t.id, nombre: t.nombre, descripcion: t.descripcion, valor: unitPrice(t) })),
     datos: normalizeDatos(datos),
     horarios: normalizeHorarios(horarios),
+    happy: normalizeHappy(horarios),
   };
 }
 

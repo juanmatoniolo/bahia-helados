@@ -44,25 +44,56 @@ export const CLOUDINARY_ROOT = "CardCloude";
 
 /* ---------------- Categorías ---------------- */
 
-// `sabores` y `toppings` no se venden solos: se eligen dentro de cada cucurucho o pote.
-export const FLAVOR_CATEGORY = "sabores";
+// Sabores y toppings no se venden solos: se eligen dentro de cada cucurucho o pote.
+// Los sabores se guardan en dos categorías (agua y crema) porque la base no acepta campos nuevos.
+export const FLAVOR_TYPES = [
+  { id: "sabores-agua", label: "Sabores de agua", short: "De agua" },
+  { id: "sabores-crema", label: "Sabores de crema", short: "De crema" },
+];
 export const TOPPING_CATEGORY = "toppings";
 
+// Orden de la carta. `group` junta varias categorías bajo un mismo título.
+// `items` son los productos habituales: fijan el orden y el panel ofrece cargar los que faltan.
+export const CATEGORY_GROUPS = { potes: "Potes" };
 export const CATEGORIES = [
-  { id: FLAVOR_CATEGORY, label: "Sabores" },
-  { id: "cucuruchos", label: "Cucuruchos" },
-  { id: "cuarto", label: "1/4 kg" },
-  { id: "medio", label: "1/2 kg" },
-  { id: "kilo", label: "1 kg" },
-  { id: TOPPING_CATEGORY, label: "Toppings" },
+  { id: "promos", label: "Promos" },
+  { id: "cuarto", label: "1/4 kg", group: "potes", items: ["1/4 kg"] },
+  { id: "trescuartos", label: "3/4 kg", group: "potes", items: ["3/4 kg"] },
+  { id: "medio", label: "1/2 kg", group: "potes", items: ["1/2 kg"] },
+  { id: "kilo", label: "1 kg", group: "potes", items: ["1 kg"] },
+  { id: "cucuruchos", label: "Cucuruchos", group: "potes" },
+  { id: "tortas-heladas", label: "Tortas heladas" },
+  { id: "tortas", label: "Tortas" },
+  { id: "semifrio", label: "Semifrío" },
+  { id: "familiar", label: "Familiar", items: ["Pote x 3 L", "Pote x 2 L", "Pack vasitos x 12"] },
+  { id: "bombones", label: "Bombones" },
+  {
+    id: "palitos",
+    label: "Palitos",
+    items: ["Palito agua", "Palito crema", "Palito bombón", "Pack de palitos x 20", "Suizo", "Escocés", "Almendrado"],
+  },
+  { id: "premium", label: "Premium" },
+  // Sin categoría reconocida: no tiene sección en la carta, el panel pide elegirle una.
   { id: "otros", label: "Otros" },
+  { id: TOPPING_CATEGORY, label: "Toppings" },
+  ...FLAVOR_TYPES,
 ];
 
 // Cualquier forma en que el dueño pueda escribir la categoría.
 export const CATEGORY_ALIASES = {
-  sabor: "sabores",
-  gusto: "sabores",
-  gustos: "sabores",
+  promo: "promos",
+  promocion: "promos",
+  promociones: "promos",
+  "3/4": "trescuartos",
+  "3/4kg": "trescuartos",
+  "3/4 kilo": "trescuartos",
+  "tres cuartos": "trescuartos",
+  "torta helada": "tortas-heladas",
+  torta: "tortas",
+  semifrios: "semifrio",
+  familiares: "familiar",
+  bombon: "bombones",
+  palito: "palitos",
   topping: "toppings",
   extra: "toppings",
   extras: "toppings",
@@ -94,12 +125,18 @@ export function slugText(raw) {
     .trim();
 }
 
-/** Normaliza lo que escribe el dueño. Desconocido cae en "otros". */
-export function categoryOf(raw) {
+// Sabores guardados antes de separar agua y crema: se deduce por el nombre hasta que el dueño los edite.
+const OLD_FLAVOR_CATEGORIES = ["sabores", "sabor", "gusto", "gustos"];
+const WATER_FLAVOR = /\bal agua\b|^limon$/;
+
+/** Normaliza lo que escribe el dueño. Desconocido cae en "otros". `nombre` ubica sabores y tortas viejos. */
+export function categoryOf(raw, nombre = "") {
   const s = slugText(raw);
+  if (OLD_FLAVOR_CATEGORIES.includes(s)) return WATER_FLAVOR.test(slugText(nombre)) ? "sabores-agua" : "sabores-crema";
   const known = CATEGORIES.find((c) => c.id === s || slugText(c.label) === s);
-  if (known) return known.id;
-  return CATEGORY_ALIASES[s] || "otros";
+  if (known && known.id !== "otros") return known.id;
+  if (CATEGORY_ALIASES[s]) return CATEGORY_ALIASES[s];
+  return /^tortas?\b/.test(slugText(nombre)) ? "tortas" : "otros";
 }
 
 export function categoryLabel(id) {
@@ -113,10 +150,19 @@ export function categoryLabel(id) {
 // CardCloude y sus reglas no aceptan campos nuevos en los productos.
 export const MIN_FLAVORS = 1;
 export const MAX_FLAVORS = 5;
-export const DEFAULT_FLAVORS = { cucuruchos: 2, cuarto: 3, medio: 4, kilo: 4 };
+export const DEFAULT_FLAVORS = { cucuruchos: 2, cuarto: 3, medio: 4, trescuartos: 4, kilo: 4 };
+
+export function isFlavorCategory(categoria) {
+  return FLAVOR_TYPES.some((t) => t.id === categoria);
+}
 
 export function isFlavor(product) {
-  return product?.categoria === FLAVOR_CATEGORY;
+  return isFlavorCategory(product?.categoria);
+}
+
+/** Sabores separados en agua y crema, sin los tipos vacíos. */
+export function flavorsByType(sabores) {
+  return FLAVOR_TYPES.map((t) => ({ ...t, items: (sabores || []).filter((f) => f.categoria === t.id) })).filter((t) => t.items.length);
 }
 
 export function isTopping(product) {
@@ -130,7 +176,7 @@ export function isExtra(product) {
 
 /** Máximo de sabores a partir del dato guardado. 0 = el producto no lleva sabores. */
 export function flavorLimit(categoria, raw) {
-  if (categoria === FLAVOR_CATEGORY || categoria === TOPPING_CATEGORY) return 0;
+  if (isFlavorCategory(categoria) || categoria === TOPPING_CATEGORY) return 0;
   const base = DEFAULT_FLAVORS[categoria];
   const n = Number(raw);
   const valid = Number.isInteger(n) && n >= MIN_FLAVORS && n <= MAX_FLAVORS;
@@ -142,13 +188,11 @@ export function flavorLimit(categoria, raw) {
 export const MAX_TOPPINGS = 5;
 
 /**
- * Los tamaños con sabores (cucuruchos, 1/4, 1/2, 1 kg) aceptan toppings. Las reglas compartidas no
- * permiten guardar un campo propio, así que sale de la categoría; `raw` queda por si algún día se puede.
+ * Los tamaños con sabores (cucuruchos y potes) y las promos con sabores aceptan toppings. Las reglas
+ * compartidas no permiten guardar un campo propio, así que sale de la categoría.
  */
-export function toppingsAllowed(categoria, raw) {
-  if (categoria === FLAVOR_CATEGORY || categoria === TOPPING_CATEGORY) return false;
-  if (raw === true || raw === false) return raw;
-  return Boolean(DEFAULT_FLAVORS[categoria]);
+export function toppingsAllowed(categoria, maxSabores = 0) {
+  return Boolean(DEFAULT_FLAVORS[categoria]) || (categoria === "promos" && maxSabores > 0);
 }
 
 /** Cruza los ids elegidos con los toppings disponibles hoy. */
@@ -182,8 +226,9 @@ export function flavorsHint(product) {
 /* ---------------- Zonas de envío ---------------- */
 
 // Cada zona lee su costo del campo indicado en datos (lo carga el dueño en el panel).
+// `happy`: el envío de esa zona es gratis durante el Happy Helado.
 export const SHIPPING_ZONES = [
-  { id: "ciudad", label: "Dentro de Chajarí", field: "costoEnvio" },
+  { id: "ciudad", label: "Dentro de Chajarí", field: "costoEnvio", happy: true },
   { id: "fuera", label: "Fuera de la ciudad (Ruta)", field: "costoEnvioFuera" },
 ];
 
@@ -191,9 +236,15 @@ export function shippingZone(id) {
   return SHIPPING_ZONES.find((z) => z.id === id) || SHIPPING_ZONES[0];
 }
 
-/** Costo de la zona: número, o null si todavía está a confirmar. */
-export function shippingCost(datos, zoneId) {
-  const costo = datos?.[shippingZone(zoneId).field];
+// Happy Helado (HH): días y horarios con envío gratis, que el dueño carga en el panel.
+export const HAPPY_NAME = "Happy Helado";
+export const HAPPY_TEXT = `Envío gratis dentro de ${SITE_CITY}`;
+
+/** Costo de la zona: número, o null si todavía está a confirmar. `happyNow` = estamos en Happy Helado. */
+export function shippingCost(datos, zoneId, happyNow = false) {
+  const zone = shippingZone(zoneId);
+  if (happyNow && zone.happy) return 0;
+  const costo = datos?.[zone.field];
   if (costo === null || costo === undefined || costo === "") return null;
   const n = Number(costo);
   return Number.isFinite(n) && n >= 0 ? n : null;

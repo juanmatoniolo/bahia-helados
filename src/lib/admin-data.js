@@ -5,8 +5,8 @@ import { createUserWithEmailAndPassword, getAuth, inMemoryPersistence, sendPassw
 import { get, push, ref, remove, set, update } from "firebase/database";
 import { firebaseConfig, getAuthClient, getDb } from "./firebase";
 import { idToken } from "./session";
-import { FLAVOR_CATEGORY, categoryLabel, categoryOf, flavorLimit } from "./site";
-import { MAX_FRANJAS, WEEK_ORDER, isHHMM } from "@/utils/horarios";
+import { categoryLabel, categoryOf, flavorLimit, isFlavorCategory } from "./site";
+import { HAPPY_PREFIX, MAX_FRANJAS, WEEK_ORDER, isHHMM } from "@/utils/horarios";
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 export const RESERVED_SLUGS = ["admin", "login", "api", "nuevo", "dashboard"];
@@ -20,8 +20,8 @@ const money = (v) => {
 /* ---------------- Productos ---------------- */
 
 export function cleanComida(raw) {
-  const categoriaId = categoryOf(raw.categoria);
-  const isSabor = categoriaId === FLAVOR_CATEGORY;
+  const categoriaId = categoryOf(raw.categoria, raw.nombre);
+  const isSabor = isFlavorCategory(categoriaId);
   // Los sabores no tienen precio: el cliente los elige dentro de cada tamaño.
   const valor = isSabor ? 0 : money(raw.valor);
   const valorOferta = isSabor ? 0 : money(raw.valorOferta);
@@ -128,7 +128,15 @@ export function cleanHorarios(raw) {
 }
 
 export async function saveHorarios(local, raw) {
-  await set(ref(getDb(), `locales/${local}/horarios`), cleanHorarios(raw));
+  // update: conserva el Happy Helado, que vive en el mismo nodo.
+  await update(ref(getDb(), `locales/${local}/horarios`), cleanHorarios(raw));
+  afterSave(local);
+}
+
+/** Happy Helado: se guarda en `horarios/happy_<dia>`, con el mismo formato que aceptan las reglas compartidas. */
+export async function saveHappy(local, raw) {
+  const days = Object.entries(cleanHorarios(raw)).map(([k, d]) => [HAPPY_PREFIX + k, d]);
+  await update(ref(getDb(), `locales/${local}/horarios`), Object.fromEntries(days));
   afterSave(local);
 }
 

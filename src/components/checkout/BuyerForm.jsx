@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Banknote, Bike, Check, Copy, CreditCard, Landmark, MapPin, Route, Store } from "lucide-react";
-import { SHIPPING_ZONES, cleanOptions, envioLabel, shippingCost } from "@/lib/site";
+import { HAPPY_NAME, SHIPPING_ZONES, cleanOptions, envioLabel, shippingCost } from "@/lib/site";
 import s from "./checkout.module.css";
 
 function Choice({ name, value, checked, onChange, icon: Icon, title, note }) {
@@ -17,7 +17,7 @@ function Choice({ name, value, checked, onChange, icon: Icon, title, note }) {
   );
 }
 
-export default function BuyerForm({ buyer, setBuyer, datos, errors }) {
+export default function BuyerForm({ buyer, setBuyer, datos, happyNow = false, errors }) {
   const [copied, setCopied] = useState(false);
   const set = (k) => (v) => setBuyer((b) => ({ ...b, [k]: v }));
   const options = cleanOptions(datos.opciones);
@@ -93,7 +93,7 @@ export default function BuyerForm({ buyer, setBuyer, datos, errors }) {
                   onChange={set("zona")}
                   icon={z.id === "ciudad" ? MapPin : Route}
                   title={z.label}
-                  note={`Envío: ${envioLabel(shippingCost(datos, z.id))}`}
+                  note={`Envío: ${envioLabel(shippingCost(datos, z.id, happyNow))}${happyNow && z.happy ? ` por ${HAPPY_NAME}` : ""}`}
                 />
               ))}
             </div>

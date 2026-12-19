@@ -3,6 +3,9 @@ import { SITE_NAME, facebookUrl, fullAddress, instagramUrl, directionsUrl, waNum
 import InstallApp from "./InstallApp";
 import s from "./menu.module.css";
 
+// Quien hizo el sitio. No es un dato del local, por eso no sale del panel.
+const AUTHOR = { instagram: "juanmatoniolo", whatsapp: "3412275598" };
+
 export default function SiteFooter({ datos }) {
   const ig = instagramUrl(datos.redes.instagram);
   const fb = facebookUrl(datos.redes.facebook);
@@ -39,6 +42,16 @@ export default function SiteFooter({ datos }) {
       <a className={s.footerLink} href="/login" rel="nofollow">
         Panel del local
       </a>
+      <p className={s.credit}>
+        Creado por{" "}
+        <a href={instagramUrl(AUTHOR.instagram)} target="_blank" rel="noopener noreferrer">
+          JuanmaToniolo (@{AUTHOR.instagram})
+        </a>
+        <span aria-hidden> · </span>
+        <a href={`https://wa.me/${waNumber(AUTHOR.whatsapp)}`} target="_blank" rel="noopener noreferrer">
+          Consultas: {AUTHOR.whatsapp}
+        </a>
+      </p>
     </footer>
   );
 }

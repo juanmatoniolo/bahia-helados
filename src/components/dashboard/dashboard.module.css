@@ -79,7 +79,7 @@
   bottom: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 4px 4px env(safe-area-inset-bottom);
   background: var(--surface);
   border-top: 1px solid var(--line);
@@ -1098,4 +1098,30 @@ button.dropEmpty:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Productos habituales que todavía no están en la carta */
+.missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.missingItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.missingItem:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }

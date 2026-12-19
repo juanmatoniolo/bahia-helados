@@ -27,12 +27,18 @@ Conviene editar los productos de Bahia desde este panel y no desde el panel cent
 
 ## Modelo de la heladería
 
-- Las categorías son Sabores, Cucuruchos, 1/4 kg, 1/2 kg, 1 kg, Toppings y Otros.
-- Los sabores son productos de la categoría Sabores, sin precio. Marcarlos sin stock los saca de la carta.
+- El orden de la carta es el de `CATEGORIES` en `src/lib/site.js`: Promos, Potes (1/4, 3/4, 1/2, 1 kg y cucuruchos), Tortas heladas, Tortas, Semifrío, Familiar, Bombones, Palitos, Premium y, al final, Sabores. Las categorías vacías no se muestran. Los toppings no tienen sección: se eligen dentro del producto. Lo que queda sin categoría reconocida ("Otros") no sale en la carta y el panel lo marca.
+- Los sabores son productos sin precio de la categoría "Sabores de agua" o "Sabores de crema". Los que quedaron con la categoría vieja "Sabores" se clasifican por el nombre ("al agua" y Limón son de agua) hasta que se editen. Marcarlos sin stock los saca de la carta.
 - Cada cucurucho o pote tiene un máximo de sabores (1 a 5), guardado en el campo `medallones`: las reglas de Firebase son las compartidas de CardCloude y no aceptan campos nuevos. No publicar reglas desde este proyecto.
-- Cucuruchos, 1/4, 1/2 y 1 kg aceptan toppings (sale de la categoría, no se guarda).
+- Cucuruchos, potes por kilo y promos con sabores aceptan toppings (sale de la categoría, no se guarda).
 - Los toppings son productos de la categoría Toppings con precio (puede ser 0 = sin cargo). Se eligen dentro del producto y suman su precio.
 - Un producto sin precio no se muestra en la carta hasta que se le carga uno.
+
+## Happy Helado (envío gratis)
+
+En el panel, "Envío gratis" define los días y horarios. En ese rato la carta muestra el cartel y un aviso fijo al bajar, y el envío de las zonas con `happy: true` (`SHIPPING_ZONES`, hoy solo dentro de Chajarí) es gratis en el pedido y en el mensaje de WhatsApp. Con el local cerrado no corre.
+
+Se guarda en `locales/<slug>/horarios/happy_<dia>`, con el formato de un día común, porque las reglas compartidas no aceptan campos nuevos en `datos`. Ojo: guardar los horarios desde el panel central de CardCloude reemplaza todo el nodo y borra el Happy Helado; editarlos siempre desde este panel.
 
 ## Cómo se actualiza la carta
 

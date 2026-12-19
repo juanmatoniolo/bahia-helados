@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { slugText } from "@/lib/site";
+import { flavorsByType, slugText } from "@/lib/site";
 import s from "./menu.module.css";
 
 const SEARCH_FROM = 12;
@@ -41,26 +41,33 @@ export default function FlavorPicker({ product, sabores, value, onChange, name =
       {visible.length === 0 ? (
         <p className="hint">No encontramos ese sabor.</p>
       ) : (
-        <ul className={s.flavorList}>
-          {visible.map((f) => {
-            const checked = value.includes(f.id);
-            return (
-              <li key={f.id}>
-                <label className={s.flavor}>
-                  <input
-                    type="checkbox"
-                    name={name}
-                    value={f.id}
-                    checked={checked}
-                    disabled={!checked && full}
-                    onChange={() => toggle(f.id)}
-                  />
-                  <span>{f.nombre}</span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
+        flavorsByType(visible).map((t) => (
+          <div key={t.id} role="group" aria-label={t.label} className={s.flavorType}>
+            <p className={s.flavorTypeTitle} aria-hidden>
+              {t.short}
+            </p>
+            <ul className={s.flavorList}>
+              {t.items.map((f) => {
+                const checked = value.includes(f.id);
+                return (
+                  <li key={f.id}>
+                    <label className={s.flavor}>
+                      <input
+                        type="checkbox"
+                        name={name}
+                        value={f.id}
+                        checked={checked}
+                        disabled={!checked && full}
+                        onChange={() => toggle(f.id)}
+                      />
+                      <span>{f.nombre}</span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
       )}
     </fieldset>
   );

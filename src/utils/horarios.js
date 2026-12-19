@@ -42,6 +42,15 @@ export function normalizeHorarios(raw) {
   return out;
 }
 
+// El Happy Helado (envío gratis) comparte el nodo `horarios` con claves propias: las reglas de
+// CardCloude no aceptan campos nuevos en `datos`, pero sí cualquier clave con este formato.
+export const HAPPY_PREFIX = "happy_";
+
+export function normalizeHappy(raw) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  return normalizeHorarios(Object.fromEntries(WEEK_ORDER.map((k) => [k, r[HAPPY_PREFIX + k]])));
+}
+
 export function hasAnyHorario(h) {
   return WEEK_ORDER.some((k) => h?.[k] && !h[k].cerrado && h[k].franjas.length > 0);
 }
@@ -69,6 +78,33 @@ function crossesMidnight(f) {
   return toMinutes(f.hasta) <= toMinutes(f.desde);
 }
 
+/** Franja que está corriendo, con los minutos que le quedan. null si no hay ninguna. */
+function currentFranja(h, day, m) {
+  // Franjas de ayer que cruzan la medianoche.
+  for (const f of franjasOf(h, day - 1)) {
+    if (crossesMidnight(f) && m < toMinutes(f.hasta)) return { hasta: f.hasta, left: toMinutes(f.hasta) - m };
+  }
+  for (const f of franjasOf(h, day)) {
+    const end = toMinutes(f.hasta) + (crossesMidnight(f) ? 24 * 60 : 0);
+    if (m >= toMinutes(f.desde) && m < end) return { hasta: f.hasta, left: end - m };
+  }
+  return null;
+}
+
+/**
+ * Happy Helado: { active: true, hasta, left } si está corriendo, { active: false, next } si arranca más
+ * tarde hoy, null si hoy no queda ninguno. Con el local cerrado no corre.
+ */
+export function getHappy(happy, horarios, date = new Date()) {
+  if (!hasAnyHorario(happy)) return null;
+  const { day, minutes: m } = nowInZone(date);
+  const now = currentFranja(happy, day, m);
+  const status = getStatus(horarios, date);
+  if (now && (!status.known || status.open)) return { active: true, ...now };
+  const next = franjasOf(happy, day).find((f) => toMinutes(f.desde) > m);
+  return next ? { active: false, next } : null;
+}
+
 /**
  * Estado abierto/cerrado.
  * { known: false } si no hay horarios cargados.
@@ -78,18 +114,8 @@ export function getStatus(horarios, date = new Date()) {
   if (!hasAnyHorario(horarios)) return { known: false, open: false, detail: "" };
   const { day, minutes: m } = nowInZone(date);
 
-  // Franjas de ayer que cruzan la medianoche.
-  for (const f of franjasOf(horarios, day - 1)) {
-    if (crossesMidnight(f) && m < toMinutes(f.hasta)) {
-      return { known: true, open: true, detail: `Cierra a las ${f.hasta}` };
-    }
-  }
-  for (const f of franjasOf(horarios, day)) {
-    const a = toMinutes(f.desde);
-    const b = toMinutes(f.hasta);
-    const open = crossesMidnight(f) ? m >= a : m >= a && m < b;
-    if (open) return { known: true, open: true, detail: `Cierra a las ${f.hasta}` };
-  }
+  const now = currentFranja(horarios, day, m);
+  if (now) return { known: true, open: true, detail: `Cierra a las ${now.hasta}` };
   // Próxima apertura.
   const later = franjasOf(horarios, day).find((f) => toMinutes(f.desde) > m);
   if (later) return { known: true, open: false, detail: `Abre hoy a las ${later.desde}` };

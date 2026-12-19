@@ -1,12 +1,13 @@
-import { SITE_NAME, envioLabel, formatPrice, fullAddress, paymentLabel, shippingCost, shippingZone } from "@/lib/site";
+import { HAPPY_NAME, SITE_NAME, envioLabel, formatPrice, fullAddress, paymentLabel, shippingCost, shippingZone } from "@/lib/site";
 
 /**
  * Mensaje de WhatsApp en texto plano con negritas (*...*).
  * El encoding se hace una sola vez, en whatsappOrderUrl().
  */
-export function buildOrderMessage({ datos, lines, subtotal, buyer }) {
+export function buildOrderMessage({ datos, lines, subtotal, buyer, happyNow = false }) {
   const envio = buyer.entrega === "envio";
-  const costo = envio ? shippingCost(datos, buyer.zona) : 0;
+  const costo = envio ? shippingCost(datos, buyer.zona, happyNow) : 0;
+  const happyApplied = happyNow && Boolean(shippingZone(buyer.zona).happy);
   const envioPending = envio && costo === null;
   const total = subtotal + (envio && !envioPending ? Number(costo) || 0 : 0);
 
@@ -38,7 +39,7 @@ export function buildOrderMessage({ datos, lines, subtotal, buyer }) {
   }
   out.push("");
   out.push(`*Subtotal:* ${formatPrice(subtotal)}`);
-  if (envio) out.push(`*Envío:* ${envioLabel(costo)}`);
+  if (envio) out.push(`*Envío:* ${envioLabel(costo)}${happyApplied ? ` (${HAPPY_NAME})` : ""}`);
   out.push(envioPending ? `*Total sin envío:* ${formatPrice(total)}` : `*Total:* ${formatPrice(total)}`);
   if (buyer.comentario?.trim()) {
     out.push("");
