@@ -66,23 +66,17 @@ export function HappyBar({ now }) {
 export default function HappyBanner({ now }) {
   if (!now) return null;
 
-  if (!now.active) {
-    return (
-      <p className={s.happySoon}>
-        <strong>Hoy hay hora feliz: {HAPPY_NAME}</strong> {HAPPY_TEXT} de {now.next.desde} a {now.next.hasta}
-      </p>
-    );
-  }
-
   return (
     <section id="happy" className={s.happy} aria-label={`Hora feliz: ${HAPPY_NAME}`}>
       <HappyPop />
       <div className={s.happyText}>
-        <p className={s.happyTitle}>¡Hora feliz! Es {HAPPY_NAME}</p>
-        <p className={s.happyDeal}>{HAPPY_TEXT}</p>
+        <p className={s.happyTitle}>¡Hoy hay hora feliz!</p>
+        <p className={s.happyDeal}>
+          {HAPPY_TEXT} de {now.desde} a {now.hasta} horas
+        </p>
       </div>
       <p className={s.happyTime}>
-        Hasta las {now.hasta}. {now.left === 1 ? "Queda" : "Quedan"} {leftText(now.left)}
+        {now.left === 1 ? "Queda" : "Quedan"} {leftText(now.left)}
       </p>
     </section>
   );

@@ -49,7 +49,7 @@ export default function MenuApp({ data, spotlightId = null, footer = true }) {
 
       <div className={s.sticky}>
         <CategoryNav groups={groups} />
-        {hh?.active ? <HappyBar now={hh} /> : null}
+        {hh ? <HappyBar now={hh} /> : null}
       </div>
 
       <main className={s.main} id="carta">
@@ -90,7 +90,7 @@ export default function MenuApp({ data, spotlightId = null, footer = true }) {
         onClose={() => setSelected(null)}
         onAdded={(p, qty) => setToast(`Agregaste ${qty > 1 ? `${qty} x ` : ""}${p.nombre}`)}
       />
-      <InfoSheet open={infoOpen} onClose={() => setInfoOpen(false)} datos={datos} horarios={horarios} happy={happy} />
+      <InfoSheet open={infoOpen} onClose={() => setInfoOpen(false)} datos={datos} horarios={horarios} />
 
       <div className={s.toast} role="status" aria-live="polite" data-show={toast ? "true" : "false"}>
         {toast}

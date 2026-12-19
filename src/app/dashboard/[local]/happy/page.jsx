@@ -11,7 +11,7 @@ export default function HappyPage() {
       <h1 className={s.h1}>Happy Helado: envío gratis</h1>
       <p>
         En los días y horarios que actives, la carta muestra el cartel de Happy Helado y el envío dentro de Chajarí sale
-        gratis en el pedido. Fuera de la ciudad se sigue cobrando. Con el local cerrado no corre.
+        gratis en el pedido. Fuera de la ciudad se sigue cobrando. Con el local cerrado no corre. Antes de que empiece, la carta no lo anuncia.
       </p>
       <HappyForm />
     </div>

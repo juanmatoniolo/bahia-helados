@@ -82,27 +82,25 @@ function crossesMidnight(f) {
 function currentFranja(h, day, m) {
   // Franjas de ayer que cruzan la medianoche.
   for (const f of franjasOf(h, day - 1)) {
-    if (crossesMidnight(f) && m < toMinutes(f.hasta)) return { hasta: f.hasta, left: toMinutes(f.hasta) - m };
+    if (crossesMidnight(f) && m < toMinutes(f.hasta)) return { ...f, left: toMinutes(f.hasta) - m };
   }
   for (const f of franjasOf(h, day)) {
     const end = toMinutes(f.hasta) + (crossesMidnight(f) ? 24 * 60 : 0);
-    if (m >= toMinutes(f.desde) && m < end) return { hasta: f.hasta, left: end - m };
+    if (m >= toMinutes(f.desde) && m < end) return { ...f, left: end - m };
   }
   return null;
 }
 
 /**
- * Happy Helado: { active: true, hasta, left } si está corriendo, { active: false, next } si arranca más
- * tarde hoy, null si hoy no queda ninguno. Con el local cerrado no corre.
+ * Happy Helado: { desde, hasta, left } si está corriendo, null si no. Con el local cerrado no corre.
+ * A propósito no informa el próximo: anunciarlo antes haría que el cliente espere para pedir.
  */
 export function getHappy(happy, horarios, date = new Date()) {
   if (!hasAnyHorario(happy)) return null;
   const { day, minutes: m } = nowInZone(date);
   const now = currentFranja(happy, day, m);
   const status = getStatus(horarios, date);
-  if (now && (!status.known || status.open)) return { active: true, ...now };
-  const next = franjasOf(happy, day).find((f) => toMinutes(f.desde) > m);
-  return next ? { active: false, next } : null;
+  return now && (!status.known || status.open) ? now : null;
 }
 
 /**

@@ -36,7 +36,7 @@ Conviene editar los productos de Bahia desde este panel y no desde el panel cent
 
 ## Happy Helado (envío gratis)
 
-En el panel, "Envío gratis" define los días y horarios. En ese rato la carta muestra el cartel y un aviso fijo al bajar, y el envío de las zonas con `happy: true` (`SHIPPING_ZONES`, hoy solo dentro de Chajarí) es gratis en el pedido y en el mensaje de WhatsApp. Con el local cerrado no corre.
+En el panel, "Envío gratis" define los días y horarios. En ese rato la carta muestra el cartel y un aviso fijo al bajar, y el envío de las zonas con `happy: true` (`SHIPPING_ZONES`, hoy solo dentro de Chajarí) es gratis en el pedido y en el mensaje de WhatsApp. Con el local cerrado no corre. Fuera de ese horario la carta no lo menciona, para que el cliente no espere para pedir.
 
 Se guarda en `locales/<slug>/horarios/happy_<dia>`, con el formato de un día común, porque las reglas compartidas no aceptan campos nuevos en `datos`. Ojo: guardar los horarios desde el panel central de CardCloude reemplaza todo el nodo y borra el Happy Helado; editarlos siempre desde este panel.
 

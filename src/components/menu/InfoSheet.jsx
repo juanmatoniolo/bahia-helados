@@ -2,12 +2,12 @@
 import { Clock, CreditCard, MapPin } from "lucide-react";
 import Sheet from "@/components/ui/Sheet";
 import { FacebookIcon, InstagramIcon, WhatsAppIcon } from "@/components/BrandIcons";
-import { HAPPY_NAME, HAPPY_TEXT, SHIPPING_ZONES, cleanOptions, envioLabel, facebookUrl, fullAddress, instagramUrl, directionsUrl, paymentMethods, shippingCost, waNumber } from "@/lib/site";
+import { SHIPPING_ZONES, cleanOptions, envioLabel, facebookUrl, fullAddress, instagramUrl, directionsUrl, paymentMethods, shippingCost, waNumber } from "@/lib/site";
 import { DAY_KEYS, DAY_LABELS, WEEK_ORDER, franjasText, hasAnyHorario, nowInZone } from "@/utils/horarios";
 import { StatusPill, useOpenStatus } from "./Hero";
 import s from "./menu.module.css";
 
-export default function InfoSheet({ open, onClose, datos, horarios, happy }) {
+export default function InfoSheet({ open, onClose, datos, horarios }) {
   const status = useOpenStatus(horarios);
   const todayKey = open ? DAY_KEYS[nowInZone().day] : null;
   const ig = instagramUrl(datos.redes.instagram);
@@ -68,21 +68,6 @@ export default function InfoSheet({ open, onClose, datos, horarios, happy }) {
                 </li>
               ))}
             </ul>
-            {hasAnyHorario(happy) ? (
-              <div className={s.infoHappy}>
-                <p>
-                  <strong>{HAPPY_NAME}.</strong> {HAPPY_TEXT}:
-                </p>
-                <ul className={s.hours}>
-                  {WEEK_ORDER.filter((k) => !happy[k].cerrado).map((k) => (
-                    <li key={k} className={k === todayKey ? s.today : undefined}>
-                      <span>{DAY_LABELS[k]}</span>
-                      <span>{franjasText(happy[k])}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
             <p>También podés retirar en el local.</p>
           </>
         ) : (

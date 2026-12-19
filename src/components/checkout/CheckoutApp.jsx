@@ -31,7 +31,7 @@ export default function CheckoutApp({ data }) {
   const { lines, subtotal, count, incomplete } = priceCart(items, productos, sabores, toppings);
   const status = useOpenStatus(horarios);
   const hh = useHappy({ datos, horarios, happy });
-  const happyNow = Boolean(hh?.active);
+  const happyNow = Boolean(hh);
   const [savedBuyer, setBuyer] = useState(EMPTY_BUYER);
   const buyer = allowedBuyer(savedBuyer, datos);
   const [errors, setErrors] = useState({});

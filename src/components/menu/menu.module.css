@@ -214,19 +214,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.happySoon {
-  padding: 11px var(--side);
-  background: var(--happy);
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.happySoon strong {
-  display: block;
-  font-size: 15px;
-}
-
 /* Cuelga de la barra fija sin ocupar lugar, para que la carta no salte al aparecer. */
 .happyBar {
   position: absolute;
@@ -298,13 +285,6 @@
   .happyPop {
     animation: none;
   }
-}
-
-.infoHappy {
-  margin: 12px 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--happy-soft);
 }
 
 /* ---------- Category nav ---------- */
@@ -1139,15 +1119,6 @@
     border-radius: 999px;
     background: var(--ink);
     color: #fff;
-    font-size: 16px;
-  }
-  .happySoon {
-    text-align: center;
-    font-size: 16px;
-  }
-  .happySoon strong {
-    display: inline;
-    margin-inline-end: 8px;
     font-size: 16px;
   }
 
