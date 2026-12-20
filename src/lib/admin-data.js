@@ -5,7 +5,7 @@ import { createUserWithEmailAndPassword, getAuth, inMemoryPersistence, sendPassw
 import { get, push, ref, remove, set, update } from "firebase/database";
 import { firebaseConfig, getAuthClient, getDb } from "./firebase";
 import { idToken } from "./session";
-import { categoryLabel, categoryOf, encodeCombo, flavorLimit, isFlavorCategory } from "./site";
+import { categoryLabel, categoryOf, cleanOptions, encodeCombo, flavorLimit, isFlavorCategory } from "./site";
 import { HAPPY_PREFIX, MAX_FRANJAS, WEEK_ORDER, isHHMM } from "@/utils/horarios";
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
@@ -107,8 +107,13 @@ export function cleanDatos(raw) {
 }
 
 export async function saveDatos(local, raw) {
-  // update: conserva las opciones de envío y pago guardadas en `opciones`.
-  await update(ref(getDb(), `locales/${local}/datos`), cleanDatos(raw));
+  // Rutas sueltas: guarda las formas de pago y conserva `opciones/envio`, que se edita en el panel central.
+  const { transferencia, tarjeta } = cleanOptions(raw.opciones);
+  await update(ref(getDb(), `locales/${local}/datos`), {
+    ...cleanDatos(raw),
+    "opciones/transferencia": transferencia,
+    "opciones/tarjeta": tarjeta,
+  });
   afterSave(local);
 }
 

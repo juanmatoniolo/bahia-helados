@@ -19,7 +19,7 @@ Heladería local en Chajarí con carta propia que el dueño actualiza, con pedid
 
 ## Operating Context
 - Los pedidos salen por `wa.me` con un mensaje armado; no hay backend de pagos ni de pedidos.
-- Entrega a domicilio o retiro en el local. Pago en efectivo o transferencia (alias mostrado al confirmar).
+- Entrega a domicilio o retiro en el local. Pago en efectivo (siempre), transferencia (alias mostrado al confirmar) o tarjeta; el dueño marca en el panel cuáles acepta.
 - Los horarios son rangos por día editados en el panel; el sitio muestra estado abierto/cerrado.
 - El sitio se comparte como link en WhatsApp e Instagram, así que la vista previa (Open Graph) importa.
 

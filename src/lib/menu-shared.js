@@ -48,7 +48,14 @@ export function normalizeProduct(id, raw) {
  */
 export function resolveCombo(promo, products) {
   if (!promo.incluye.length) return promo;
-  const incluye = promo.incluye.map((x) => {
+  // El mismo producto cargado en dos renglones se cuenta junto: "1/2 kg (1 de 2)" y "(2 de 2)".
+  const juntos = [];
+  for (const x of promo.incluye) {
+    const same = juntos.find((y) => y.id === x.id && y.fijo === x.fijo);
+    if (same) same.qty += x.qty;
+    else juntos.push({ ...x });
+  }
+  const incluye = juntos.map((x) => {
     const p = products.find((q) => q.id === x.id);
     if (!p) return { ...x, nombre: "Producto borrado", maxSabores: 0, falta: true };
     return { ...x, nombre: productLabel(p, products), maxSabores: x.fijo ? 0 : p.maxSabores };

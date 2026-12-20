@@ -1,9 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import Stepper from "@/components/ui/Stepper";
 import Sheet from "@/components/ui/Sheet";
 import FlavorPicker from "@/components/menu/FlavorPicker";
+import MissingFlavors, { focusSlot } from "@/components/menu/MissingFlavors";
 import ProductImage from "@/components/menu/ProductImage";
 import ToppingPicker from "@/components/menu/ToppingPicker";
 import { removeItem, updateItem } from "@/lib/cart";
@@ -20,6 +21,8 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
   // Una lista de sabores por pote.
   const [draft, setDraft] = useState([]);
   const [openSlot, setOpenSlot] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const pickerRef = useRef(null);
   const [draftExtras, setDraftExtras] = useState([]);
   const notaId = `nota-${line.key}`;
   const flavorsEditable = hasFlavors(product) && sabores.length > 0;
@@ -35,10 +38,14 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
     setMode(next);
   }
 
-  function save() {
+  function save(chosen) {
+    if (mode === "sabores" && chosen.some((ids) => ids.length === 0)) {
+      setAsking(true);
+      return;
+    }
     // Cambiar sabores o toppings cambia la key y remonta la línea: primero se cierra la hoja.
     setMode(null);
-    updateItem(line.key, { ...flavorsForCart(product, draft), toppings: draftExtras });
+    updateItem(line.key, { ...flavorsForCart(product, chosen), toppings: draftExtras });
   }
 
   return (
@@ -123,23 +130,43 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
             <button
               type="button"
               className="btn btn-primary btn-lg btn-block"
-              disabled={mode === "sabores" && draft.some((ids) => ids.length === 0)}
-              onClick={save}
+              disabled={mode === "sabores" && draft.every((ids) => ids.length === 0)}
+              onClick={() => save(draft)}
             >
               {mode === "toppings" ? `Listo · ${formatPrice(draftUnit)} c/u` : "Listo"}
             </button>
           }
         >
           {mode === "sabores" ? (
-            <FlavorPicker
-              product={product}
-              sabores={sabores}
-              value={draft}
-              onChange={setDraft}
-              open={openSlot}
-              onOpen={setOpenSlot}
-              name={`sabores-${line.key}`}
-            />
+            <div ref={pickerRef}>
+              <FlavorPicker
+                product={product}
+                sabores={sabores}
+                value={draft}
+                onChange={setDraft}
+                open={openSlot}
+                onOpen={setOpenSlot}
+                name={`sabores-${line.key}`}
+              />
+              {asking ? (
+                <MissingFlavors
+                  product={product}
+                  sabores={sabores}
+                  picked={draft}
+                  action="guardar"
+                  onClose={() => setAsking(false)}
+                  onChoose={(i) => {
+                    setAsking(false);
+                    setOpenSlot(i);
+                    focusSlot(pickerRef.current, i);
+                  }}
+                  onRepeat={(all) => {
+                    setAsking(false);
+                    save(all);
+                  }}
+                />
+              ) : null}
+            </div>
           ) : null}
           {mode === "toppings" ? (
             <ToppingPicker toppings={toppings} value={draftExtras} onChange={setDraftExtras} name={`toppings-${line.key}`} />

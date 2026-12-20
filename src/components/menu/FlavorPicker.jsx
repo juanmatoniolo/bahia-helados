@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { flavorName, flavorSlots, flavorsByType, slugText } from "@/lib/site";
+import { focusSlot } from "./MissingFlavors";
 import s from "./menu.module.css";
 
 const SEARCH_FROM = 12;
@@ -29,11 +30,7 @@ export default function FlavorPicker({ product, sabores, value, onChange, open, 
   function goTo(i) {
     onOpen(i);
     // Al cerrarse el pote anterior el contenido se corre: se vuelve al encabezado del que se abrió.
-    requestAnimationFrame(() => {
-      const head = rootRef.current?.querySelectorAll("[data-slot]")[i];
-      head?.focus({ preventScroll: true });
-      head?.scrollIntoView({ block: "start" });
-    });
+    focusSlot(rootRef.current, i);
   }
 
   return (

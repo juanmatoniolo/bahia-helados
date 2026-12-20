@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Loading from "@/components/Loading";
 import { getDatos, saveDatos } from "@/lib/admin-data";
 import { authError } from "@/lib/session";
-import { SHIPPING_ZONES, envioLabel, fullAddress, instagramUrl, facebookUrl, waNumber } from "@/lib/site";
+import { PAYMENT_METHODS, SHIPPING_ZONES, cleanOptions, envioLabel, fullAddress, instagramUrl, facebookUrl, waNumber } from "@/lib/site";
 import { useDashboard } from "./DashboardShell";
 import s from "./dashboard.module.css";
 
@@ -22,6 +22,7 @@ export default function DatosForm() {
           alias: d.alias || "",
           costoEnvio: d.costoEnvio === null || d.costoEnvio === undefined ? "" : String(d.costoEnvio),
           costoEnvioFuera: d.costoEnvioFuera === null || d.costoEnvioFuera === undefined ? "" : String(d.costoEnvioFuera),
+          opciones: cleanOptions(d.opciones),
           redes: { instagram: d.redes?.instagram || "", facebook: d.redes?.facebook || "" },
         })
       )
@@ -69,8 +70,28 @@ export default function DatosForm() {
 
       <fieldset className={s.card}>
         <legend className={s.legend}>Cobro y envío</legend>
+        <fieldset className={s.checks}>
+          <legend>Formas de pago que aceptás</legend>
+          {PAYMENT_METHODS.map((m) => {
+            // Efectivo queda siempre activo: el pedido nunca se queda sin forma de pago.
+            const fixed = m.id === "efectivo";
+            return (
+              <label key={m.id} className={s.check}>
+                <input
+                  type="checkbox"
+                  checked={fixed || form.opciones[m.id]}
+                  disabled={fixed}
+                  onChange={(e) => setForm((f) => ({ ...f, opciones: { ...f.opciones, [m.id]: e.target.checked } }))}
+                />
+                <span>{m.label}</span>
+              </label>
+            );
+          })}
+          <span className="hint">El cliente elige entre las que marques. Efectivo está siempre disponible.</span>
+        </fieldset>
         <label className="field">
           <span>Alias para transferencias</span>
+          {form.opciones.transferencia ? null : <span className="hint">No se muestra mientras Transferencia esté sin marcar.</span>}
           <input className="input" value={form.alias} onChange={set("alias")} maxLength={60} placeholder="bahia.helados" autoCapitalize="none" />
         </label>
         <div className="field">

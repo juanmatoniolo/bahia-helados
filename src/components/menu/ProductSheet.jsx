@@ -6,6 +6,7 @@ import ShareButton from "@/components/ui/ShareButton";
 import { addItem } from "@/lib/cart";
 import { SITE_NAME, comboText, flavorSlots, flavorsForCart, formatPrice, pickToppings, productPath, toppingsTotal, unitPrice } from "@/lib/site";
 import FlavorPicker from "./FlavorPicker";
+import MissingFlavors, { focusSlot } from "./MissingFlavors";
 import ProductImage from "./ProductImage";
 import { Price } from "./ProductRow";
 import ToppingPicker from "./ToppingPicker";
@@ -23,23 +24,22 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
   const [openSlot, setOpenSlot] = useState(0);
   const [extras, setExtras] = useState([]);
   const [error, setError] = useState(false);
+  const [asking, setAsking] = useState(false);
   const pickerRef = useRef(null);
 
   const total = (unitPrice(product) + toppingsTotal(pickToppings(product, extras, toppings))) * qty;
 
-  function add() {
-    const missing = catalog ? picked.findIndex((ids) => ids.length === 0) : -1;
-    if (missing >= 0) {
-      setError(true);
-      setOpenSlot(missing);
-      // Espera a que se abra el pote que falta.
-      requestAnimationFrame(() => {
-        const target = slots.length > 1 ? pickerRef.current?.querySelectorAll("[data-slot]")[missing] : pickerRef.current?.querySelector('input[type="checkbox"]');
-        target?.focus();
-      });
+  function add(chosen) {
+    if (catalog && chosen.some((ids) => ids.length === 0)) {
+      if (slots.length > 1) {
+        setAsking(true);
+      } else {
+        setError(true);
+        pickerRef.current?.querySelector('input[type="checkbox"]')?.focus();
+      }
       return;
     }
-    addItem({ id: product.id, qty, ...(catalog ? flavorsForCart(product, picked) : {}), toppings: withToppings ? extras : [], nota });
+    addItem({ id: product.id, qty, ...(catalog ? flavorsForCart(product, chosen) : {}), toppings: withToppings ? extras : [], nota });
     onAdded(qty);
   }
 
@@ -71,7 +71,7 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
           />
           {error ? (
             <p className="error-text" role="alert">
-              {slots.length > 1 ? `Falta elegir los sabores de ${slots[picked.findIndex((ids) => !ids.length)]?.label || "la promo"}.` : "Elegí al menos un sabor."}
+              Elegí al menos un sabor.
             </p>
           ) : null}
         </div>
@@ -93,10 +93,29 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
 
       <div className={s.addBar}>
         <Stepper value={qty} onChange={setQty} max={20} />
-        <button type="button" className="btn btn-primary btn-lg" onClick={add} style={{ flex: 1 }}>
+        <button type="button" className="btn btn-primary btn-lg" onClick={() => add(picked)} style={{ flex: 1 }}>
           Agregar {formatPrice(total)}
         </button>
       </div>
+
+      {asking ? (
+        <MissingFlavors
+          product={product}
+          sabores={sabores}
+          picked={picked}
+          action="agregar"
+          onClose={() => setAsking(false)}
+          onChoose={(i) => {
+            setAsking(false);
+            setOpenSlot(i);
+            focusSlot(pickerRef.current, i);
+          }}
+          onRepeat={(all) => {
+            setAsking(false);
+            add(all);
+          }}
+        />
+      ) : null}
 
       <div className={s.shareRow}>
         <ShareButton title={product.nombre} text={`Mirá ${product.nombre} en ${SITE_NAME}`} path={productPath(product.id)} />

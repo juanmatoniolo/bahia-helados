@@ -560,10 +560,42 @@
   color: var(--text-muted);
 }
 
+.boardWrap {
+  min-width: 0;
+}
+
+.boardNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.boardNav .chip {
+  background: var(--surface);
+}
+
+/* Pizarra blanca con marco de la marca. */
+.board {
+  padding: 20px 16px 14px;
+  background: var(--surface);
+  border: 4px solid var(--brand);
+  border-radius: var(--radius);
+}
+
+.board .flavorType + .flavorType {
+  margin-top: 26px;
+}
+
+.board .flavorTypeTitle {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
 .flavorTags {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr));
   gap: 0 18px;
 }
 
@@ -762,6 +794,40 @@
 
 .slotBody .flavorGroup {
   margin-top: 0;
+}
+
+/* Aviso de sabores que faltan, encima de la ficha. */
+.alert {
+  width: min(400px, calc(100% - 32px));
+  margin: auto;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.alert::backdrop {
+  background: rgba(58, 10, 34, 0.55);
+}
+
+.alertBody {
+  display: grid;
+  gap: 12px;
+  padding: 24px 20px 20px;
+  overflow-wrap: anywhere;
+}
+
+.alertTitle {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.alertNote {
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
 /* Siempre a mano: la lista de sabores es larga y el próximo pote queda abajo. */
@@ -1244,6 +1310,12 @@
   .row:hover {
     border-color: var(--accent);
     background: var(--surface);
+  }
+  .board {
+    padding: 30px 34px 22px;
+  }
+  .board .flavorTypeTitle {
+    font-size: 28px;
   }
   .flavorTags {
     grid-template-columns: repeat(3, minmax(0, 1fr));
