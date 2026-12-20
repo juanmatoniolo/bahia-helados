@@ -144,10 +144,19 @@ export default function BuyerForm({ buyer, setBuyer, datos, happyNow = false, er
               title="Transferencia"
             />
           ) : null}
-          {options.tarjeta ? (
-            <Choice name="pago" value="tarjeta" checked={buyer.pago === "tarjeta"} onChange={set("pago")} icon={CreditCard} title="Tarjeta" />
+          {options.tarjeta && buyer.entrega !== "envio" ? (
+            <Choice
+              name="pago"
+              value="tarjeta"
+              checked={buyer.pago === "tarjeta"}
+              onChange={set("pago")}
+              icon={CreditCard}
+              title="Tarjeta"
+              note="Pagás en el local"
+            />
           ) : null}
         </div>
+        {options.tarjeta && buyer.entrega === "envio" ? <p className="hint">Con tarjeta se paga solo en el local: el delivery no lleva posnet.</p> : null}
       </fieldset>
 
       {buyer.pago === "efectivo" ? (

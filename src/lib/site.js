@@ -343,10 +343,11 @@ export function shippingCost(datos, zoneId, happyNow = false) {
 
 /* ---------------- Medios de pago ---------------- */
 
+// `soloLocal`: no se ofrece con envío (el delivery no lleva posnet).
 export const PAYMENT_METHODS = [
   { id: "efectivo", label: "Efectivo" },
   { id: "transferencia", label: "Transferencia" },
-  { id: "tarjeta", label: "Tarjeta" },
+  { id: "tarjeta", label: "Tarjeta", soloLocal: true },
 ];
 
 export function paymentLabel(id) {
@@ -361,19 +362,28 @@ export function cleanOptions(raw) {
   return { envio: r.envio !== false, transferencia: r.transferencia !== false, tarjeta: r.tarjeta !== false };
 }
 
-/** Efectivo siempre está disponible, así el pedido nunca queda sin forma de pago. */
-export function paymentMethods(datos) {
+/**
+ * Efectivo siempre está disponible, así el pedido nunca queda sin forma de pago.
+ * Con `entrega` "envio" deja afuera las que solo se aceptan en el local.
+ */
+export function paymentMethods(datos, entrega = "retiro") {
   const options = cleanOptions(datos?.opciones);
-  return PAYMENT_METHODS.filter((m) => m.id === "efectivo" || options[m.id]);
+  return PAYMENT_METHODS.filter((m) => (m.id === "efectivo" || options[m.id]) && !(m.soloLocal && entrega === "envio"));
+}
+
+/** "Tarjeta (solo en el local)": para listar las formas de pago fuera del pedido. */
+export function paymentText(method) {
+  return method.soloLocal ? `${method.label} (solo en el local)` : method.label;
 }
 
 /** Corrige lo elegido si el local apagó esa opción (el navegador puede tener guardada una anterior). */
 export function allowedBuyer(buyer, datos) {
   const options = cleanOptions(datos?.opciones);
+  const entrega = options.envio ? buyer.entrega : "retiro";
   return {
     ...buyer,
-    entrega: options.envio ? buyer.entrega : "retiro",
-    pago: paymentMethods(datos).some((m) => m.id === buyer.pago) ? buyer.pago : "efectivo",
+    entrega,
+    pago: paymentMethods(datos, entrega).some((m) => m.id === buyer.pago) ? buyer.pago : "efectivo",
   };
 }
 

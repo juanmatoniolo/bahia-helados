@@ -240,6 +240,10 @@ fieldset.card {
   gap: 0 16px;
 }
 
+.checks > :global(.hint) {
+  flex-basis: 100%;
+}
+
 .checks legend {
   width: 100%;
   margin-bottom: 2px;

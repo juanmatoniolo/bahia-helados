@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Loading from "@/components/Loading";
 import { getDatos, saveDatos } from "@/lib/admin-data";
 import { authError } from "@/lib/session";
-import { PAYMENT_METHODS, SHIPPING_ZONES, cleanOptions, envioLabel, fullAddress, instagramUrl, facebookUrl, waNumber } from "@/lib/site";
+import { PAYMENT_METHODS, SHIPPING_ZONES, cleanOptions, envioLabel, paymentText, fullAddress, instagramUrl, facebookUrl, waNumber } from "@/lib/site";
 import { useDashboard } from "./DashboardShell";
 import s from "./dashboard.module.css";
 
@@ -83,11 +83,14 @@ export default function DatosForm() {
                   disabled={fixed}
                   onChange={(e) => setForm((f) => ({ ...f, opciones: { ...f.opciones, [m.id]: e.target.checked } }))}
                 />
-                <span>{m.label}</span>
+                <span>{paymentText(m)}</span>
               </label>
             );
           })}
-          <span className="hint">El cliente elige entre las que marques. Efectivo está siempre disponible.</span>
+          <p className="hint">
+            El cliente elige entre las que marques. Efectivo está siempre disponible. Tarjeta se ofrece solo si retira en el local, porque el delivery no
+            lleva posnet.
+          </p>
         </fieldset>
         <label className="field">
           <span>Alias para transferencias</span>
