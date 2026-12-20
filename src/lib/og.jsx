@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { BRAND, SITE_CITY, SITE_PROVINCE } from "./site";
+import { BRAND, SHARE_PLACE, SHARE_TAGLINE, SHARE_TITLE } from "./site";
 import { cldUrl, isCloudinary } from "./cloudinary-url";
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -14,6 +14,8 @@ const fontPromise = readFile(join(assets, "RedHatDisplay-800.woff"));
 const svgData = (name) => readFile(join(process.cwd(), "public", name), "utf8").then((x) => `data:image/svg+xml;base64,${Buffer.from(x).toString("base64")}`);
 // Mismo logo que el encabezado de la carta: "bahia" + "Delicias Heladas", sin el cartel Boulevard.
 const logoPromise = svgData("logo-bahia-texto.svg");
+// Cartel completo, con "Boulevard": va en la vista previa de la carta.
+const cartelPromise = svgData("logo-bahia.svg");
 const isoFucsiaPromise = readFile(join(process.cwd(), "public/isotipo.svg"), "utf8").then(
   (x) => `data:image/svg+xml;base64,${Buffer.from(x.replace(/fill="#[0-9A-Fa-f]{6}"/, `fill="${BRAND.pink}"`)).toString("base64")}`
 );
@@ -26,10 +28,10 @@ export async function ogOptions() {
   };
 }
 
-/** Logo blanco, isotipo magenta e isotipo fucsia, listos para usar como src. */
+/** Logo blanco, cartel con Boulevard, isotipo magenta e isotipo fucsia, listos para usar como src. */
 export async function brandImages() {
-  const [logo, iso, isoFucsia] = await Promise.all([logoPromise, isoPromise, isoFucsiaPromise]);
-  return { logo, iso, isoFucsia };
+  const [logo, cartel, iso, isoFucsia] = await Promise.all([logoPromise, cartelPromise, isoPromise, isoFucsiaPromise]);
+  return { logo, cartel, iso, isoFucsia };
 }
 
 /**
@@ -65,16 +67,20 @@ export async function productImageData(url) {
 
 const frame = { width: "100%", height: "100%", display: "flex", position: "relative", background: BRAND.deep, color: BRAND.white, fontFamily: "Red Hat Display" };
 
-export function SiteCard({ images }) {
+/**
+ * Vista previa de la carta. WhatsApp a veces la recorta a un cuadrado central de 630 px:
+ * todo lo importante va centrado y entra en ese ancho.
+ */
+export function SiteCard({ images, direccion = "" }) {
   return (
     <div style={frame}>
       <img src={images.isoFucsia} width={800} height={765} style={{ position: "absolute", right: -130, top: -70 }} alt="" />
-      <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "60px 72px 54px", width: "100%" }}>
-        <img src={images.logo} width={560} height={267} alt="" />
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 48, lineHeight: 1.1 }}>Elegí tus sabores y pedí por WhatsApp</div>
-          <div style={{ fontSize: 32, marginTop: 8, color: BRAND.blush }}>{`${SITE_CITY}, ${SITE_PROVINCE}`}</div>
-        </div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", textAlign: "center" }}>
+        <img src={images.cartel} width={420} height={295} alt="" />
+        <div style={{ fontSize: 56, lineHeight: 1.1, marginTop: 34 }}>{SHARE_TITLE}</div>
+        <div style={{ fontSize: 36, marginTop: 4, color: BRAND.blush }}>{SHARE_TAGLINE}</div>
+        <div style={{ fontSize: 34, marginTop: 22 }}>{SHARE_PLACE}</div>
+        {direccion ? <div style={{ fontSize: direccion.length > 26 ? 30 : 42, lineHeight: 1.15, maxWidth: 570, justifyContent: "center", display: "flex" }}>{direccion}</div> : null}
       </div>
     </div>
   );

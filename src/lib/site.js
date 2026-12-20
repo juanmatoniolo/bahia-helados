@@ -27,6 +27,15 @@ export const TIMEZONE = "America/Argentina/Buenos_Aires";
 export const SITE_DESCRIPTION =
   "Helados en Chajarí. Elegí cucurucho, 1/4, 1/2 o 1 kg, sumá tus sabores y mandá el pedido por WhatsApp.";
 
+// Textos de la vista previa al compartir el link. La dirección se suma desde el panel.
+export const SHARE_TITLE = `Helados en ${SITE_CITY}`;
+export const SHARE_TAGLINE = "Los mejores sabores";
+export const SHARE_PLACE = "Estamos en el boulevard";
+
+export function shareDescription(direccion) {
+  return `${SHARE_TITLE}, los mejores sabores. ${SHARE_PLACE}${direccion ? `: ${direccion}` : ""}. Hacé tu pedido por WhatsApp.`;
+}
+
 // Colores de marca para manifest, themeColor y OG (la UI usa los tokens de globals.css).
 export const BRAND = {
   pink: "#EB067A",
