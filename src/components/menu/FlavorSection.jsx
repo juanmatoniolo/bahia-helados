@@ -1,7 +1,7 @@
 import { flavorsByType } from "@/lib/site";
 import s from "./menu.module.css";
 
-/** Sabores al final de la carta, separados en agua y crema. */
+/** Sabores al final de la carta, separados por tipo. */
 export default function FlavorSection({ sabores }) {
   const types = flavorsByType(sabores);
   if (types.length === 0) return null;

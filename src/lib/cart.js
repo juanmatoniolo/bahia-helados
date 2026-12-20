@@ -2,7 +2,7 @@
 // Carrito en localStorage con TTL de 3 h. Solo guarda la selección (id, cantidad, opciones);
 // los precios se recalculan siempre con datos del servidor.
 import { useSyncExternalStore } from "react";
-import { LOCAL, MAX_FLAVORS, MAX_TOPPINGS } from "./site";
+import { LOCAL, MAX_COMBO_ITEMS, MAX_COMBO_QTY, MAX_FLAVORS, MAX_TOPPINGS } from "./site";
 
 const KEY = `carrito:${LOCAL}`;
 const TTL = 3 * 60 * 60 * 1000;
@@ -68,20 +68,28 @@ function cleanIds(list, max) {
   return Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === "string" && id))].slice(0, max) : [];
 }
 
-export function lineKey({ id, sabores, toppings, nota }) {
+/** Sabores de cada pote de una promo, en el orden de los potes. */
+function cleanPotes(list) {
+  return Array.isArray(list) ? list.slice(0, MAX_COMBO_ITEMS * MAX_COMBO_QTY).map((ids) => cleanIds(ids, MAX_FLAVORS)) : [];
+}
+
+export function lineKey({ id, sabores, potes, toppings, nota }) {
+  const porPote = cleanPotes(potes).map((ids) => ids.sort().join(","));
   return [
     id,
     cleanIds(sabores, MAX_FLAVORS).sort().join(","),
     cleanIds(toppings, MAX_TOPPINGS).sort().join(","),
     (nota || "").trim().toLowerCase(),
+    ...(porPote.length ? [porPote.join(";")] : []),
   ].join("|");
 }
 
-export function addItem({ id, qty = 1, sabores = [], toppings = [], nota = "" }) {
+export function addItem({ id, qty = 1, sabores = [], potes = [], toppings = [], nota = "" }) {
   const item = {
     id,
     qty,
     sabores: cleanIds(sabores, MAX_FLAVORS),
+    potes: cleanPotes(potes),
     toppings: cleanIds(toppings, MAX_TOPPINGS),
     nota: nota.trim().slice(0, 200),
   };

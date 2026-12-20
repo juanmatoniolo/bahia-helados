@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { comboText } from "@/lib/site";
 import ProductImage from "./ProductImage";
 import { Price } from "./ProductRow";
 import s from "./menu.module.css";
@@ -18,6 +19,7 @@ export default function Spotlight({ product, onOpen }) {
           {product.nombre}
         </h1>
         {product.descripcion ? <p className={s.spotDesc}>{product.descripcion}</p> : null}
+        {comboText(product) ? <p className={s.spotDesc}>Trae {comboText(product)}</p> : null}
         <div className={s.spotActions}>
           <Price product={product} big />
           <button type="button" className="btn btn-primary btn-lg" onClick={() => onOpen(product)}>

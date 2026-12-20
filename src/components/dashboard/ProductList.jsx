@@ -66,6 +66,7 @@ export default function ProductList() {
                       {p.oferta ? <span className={s.tag}>Oferta</span> : null}
                       {p.oculto ? <span className={s.tagMuted}>Oculto</span> : null}
                       {p.categoria === "otros" ? <span className={s.tag}>Elegile una categoría: no se ve en la carta</span> : null}
+                      {p.incompleta ? <span className={s.tag}>Trae un producto borrado: no se ve en la carta</span> : null}
                       {!isExtra(p) && unitPrice(p) <= 0 ? <span className={s.tag}>Sin precio: no se ve en la carta</span> : null}
                     </div>
                   </div>

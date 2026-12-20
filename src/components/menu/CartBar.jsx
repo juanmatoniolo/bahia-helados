@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { formatPrice, hasFlavors, pickFlavors, pickToppings, toppingsTotal, unitPrice } from "@/lib/site";
+import { formatPrice, pickFlavors, pickToppings, toppingsTotal, unitPrice } from "@/lib/site";
 import s from "./menu.module.css";
 
 /** Totales del carrito con precios del servidor. Ignora productos, sabores y toppings que ya no existen. */
@@ -15,14 +15,14 @@ export function priceCart(items, productos, sabores = [], toppings = []) {
   for (const it of items) {
     const product = byId.get(it.id);
     if (!product) continue;
-    const picked = pickFlavors(product, it.sabores, sabores);
-    const needsFlavors = hasFlavors(product) && sabores.length > 0 && picked.length === 0;
+    const potes = pickFlavors(product, it, sabores);
+    const needsFlavors = sabores.length > 0 && potes.some((p) => p.sabores.length === 0);
     const extras = pickToppings(product, it.toppings, toppings);
     const unit = unitPrice(product) + toppingsTotal(extras);
     if (needsFlavors) incomplete = true;
     count += it.qty;
     subtotal += unit * it.qty;
-    lines.push({ ...it, sabores: picked, toppings: extras, product, unit, total: unit * it.qty, needsFlavors });
+    lines.push({ ...it, potes, toppings: extras, product, unit, total: unit * it.qty, needsFlavors });
   }
   return { count, subtotal, lines, incomplete };
 }

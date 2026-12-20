@@ -696,6 +696,82 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Deja libre la barra de Agregar de la ficha. */
+.pickerBox {
+  --next-bottom: 62px;
+}
+
+/* Promos con varios potes: uno abierto por vez. */
+.slots {
+  margin: 20px 0 6px;
+}
+
+.slot {
+  margin-top: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+
+.slotHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  text-align: left;
+  scroll-margin-top: 72px;
+}
+
+.slotText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.slotName {
+  font-weight: 700;
+}
+
+.slotPicked,
+.slotEmpty {
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.slotEmpty {
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.slotIcon {
+  flex: none;
+}
+
+.slotHead[aria-expanded="true"] .slotIcon {
+  transform: rotate(180deg);
+}
+
+.slotBody {
+  padding: 0 12px 12px;
+}
+
+.slotBody .flavorGroup {
+  margin-top: 0;
+}
+
+/* Siempre a mano: la lista de sabores es larga y el próximo pote queda abajo. */
+.slotNext {
+  position: sticky;
+  bottom: var(--next-bottom, 0px);
+  z-index: 1;
+  margin-top: 12px;
+}
+
 /* ---------- Product sheet ---------- */
 .sheetImg {
   display: block;

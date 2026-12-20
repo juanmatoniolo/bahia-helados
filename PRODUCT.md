@@ -25,8 +25,9 @@ Heladería local en Chajarí con carta propia que el dueño actualiza, con pedid
 
 ## Capabilities and Constraints
 - Next.js 16 App Router (JavaScript) con Cache Components, CSS Modules + tokens en `globals.css`, Firebase Realtime Database + Auth, Cloudinary para fotos.
-- Categorías: Promos, Potes (1/4, 3/4, 1/2, 1 kg y cucuruchos), Tortas heladas, Tortas, Semifrío, Familiar, Bombones, Palitos, Premium y Sabores (al final, separados en agua y crema). Los sabores son productos sin precio; los toppings tienen precio y se suman al producto.
-- Cada tamaño tiene un máximo de sabores editable en el panel, guardado en `medallones` (reglas compartidas de CardCloude). Cucuruchos y potes aceptan toppings.
+- Categorías: Promos, Potes (1/4, 3/4, 1/2, 1 kg y cucuruchos), Tortas heladas, Tortas, Semifrío, Familiar, Bombones, Palitos, Premium y Sabores (al final, separados en agua, crema, sin azúcar, 0% grasa y edición limitada). Los sabores son productos sin precio; los toppings tienen precio y se suman al producto.
+- Cada tamaño tiene un máximo de sabores editable en el panel, guardado en `medallones` (reglas compartidas de CardCloude). Los potes, y los cucuruchos con sabores, aceptan toppings.
+- Las promos se arman en el panel con productos de la carta y extras en texto; el cliente elige los sabores de cada pote por separado.
 - Happy Helado (HH, hora feliz): días y horarios de envío gratis dentro de Chajarí, editables en el panel.
 - Dirección real, WhatsApp, alias y redes salen del panel. Nunca hardcodearlos.
 - Las fotos de producto son las reales del local (subidas a Cloudinary o links de Google Drive).

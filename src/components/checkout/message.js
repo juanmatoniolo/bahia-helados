@@ -1,4 +1,4 @@
-import { HAPPY_NAME, SITE_NAME, envioLabel, formatPrice, fullAddress, paymentLabel, shippingCost, shippingZone } from "@/lib/site";
+import { HAPPY_NAME, SITE_NAME, comboText, envioLabel, flavorName, formatPrice, fullAddress, paymentLabel, shippingCost, shippingZone } from "@/lib/site";
 
 /**
  * Mensaje de WhatsApp en texto plano con negritas (*...*).
@@ -31,8 +31,12 @@ export function buildOrderMessage({ datos, lines, subtotal, buyer, happyNow = fa
   out.push("*Detalle*");
   for (const l of lines) {
     out.push(`${l.qty} x ${l.product.nombre}: ${formatPrice(l.total)}`);
-    const names = (l.sabores || []).map((f) => f.nombre);
-    if (names.length) out.push(`   - ${names.length === 1 ? "Sabor" : "Sabores"}: ${names.join(", ")}`);
+    const trae = comboText(l.product);
+    if (trae) out.push(`   - Trae: ${trae}`);
+    for (const pote of l.potes) {
+      const names = pote.sabores.map(flavorName);
+      if (names.length) out.push(`   - ${pote.label || (names.length === 1 ? "Sabor" : "Sabores")}: ${names.join(", ")}`);
+    }
     const extras = (l.toppings || []).map((t) => (t.valor > 0 ? `${t.nombre} (+${formatPrice(t.valor)})` : t.nombre));
     if (extras.length) out.push(`   - ${extras.length === 1 ? "Topping" : "Toppings"}: ${extras.join(", ")}`);
     if (l.nota) out.push(`   - Aclaración: ${l.nota}`);

@@ -45,10 +45,14 @@ export const CLOUDINARY_ROOT = "CardCloude";
 /* ---------------- Categorías ---------------- */
 
 // Sabores y toppings no se venden solos: se eligen dentro de cada cucurucho o pote.
-// Los sabores se guardan en dos categorías (agua y crema) porque la base no acepta campos nuevos.
+// El tipo de sabor se guarda como categoría porque la base no acepta campos nuevos.
+// `tag`: se agrega al nombre en el pedido, para no confundir "Chocolate" con "Chocolate (sin azúcar)".
 export const FLAVOR_TYPES = [
   { id: "sabores-agua", label: "Sabores de agua", short: "De agua" },
   { id: "sabores-crema", label: "Sabores de crema", short: "De crema" },
+  { id: "sabores-sin-azucar", label: "Sabores sin azúcar", short: "Sin azúcar", tag: "sin azúcar" },
+  { id: "sabores-sin-grasa", label: "Sabores 0% grasa", short: "0% grasa", tag: "0% grasa" },
+  { id: "sabores-limitados", label: "Sabores edición limitada", short: "Edición limitada" },
 ];
 export const TOPPING_CATEGORY = "toppings";
 
@@ -81,6 +85,10 @@ export const CATEGORIES = [
 
 // Cualquier forma en que el dueño pueda escribir la categoría.
 export const CATEGORY_ALIASES = {
+  "sin azucar": "sabores-sin-azucar",
+  "0% grasa": "sabores-sin-grasa",
+  "sin grasa": "sabores-sin-grasa",
+  "edicion limitada": "sabores-limitados",
   promo: "promos",
   promocion: "promos",
   promociones: "promos",
@@ -148,9 +156,10 @@ export function categoryLabel(id) {
 // Cuántos sabores entran en cada tamaño. Es el valor inicial: el dueño lo cambia producto por
 // producto en el panel. En la base se guarda en `medallones` (1 a 5): la base es la compartida de
 // CardCloude y sus reglas no aceptan campos nuevos en los productos.
+// Solo los potes por kilo llevan sabores siempre. El resto (cucuruchos incluidos) puede no llevar: no se guarda nada.
 export const MIN_FLAVORS = 1;
 export const MAX_FLAVORS = 5;
-export const DEFAULT_FLAVORS = { cucuruchos: 2, cuarto: 3, medio: 4, trescuartos: 4, kilo: 4 };
+export const DEFAULT_FLAVORS = { cuarto: 3, medio: 4, trescuartos: 4, kilo: 4 };
 
 export function isFlavorCategory(categoria) {
   return FLAVOR_TYPES.some((t) => t.id === categoria);
@@ -160,7 +169,13 @@ export function isFlavor(product) {
   return isFlavorCategory(product?.categoria);
 }
 
-/** Sabores separados en agua y crema, sin los tipos vacíos. */
+/** Nombre del sabor en el pedido, con su tipo cuando hace falta distinguirlo. */
+export function flavorName(f) {
+  const tag = FLAVOR_TYPES.find((t) => t.id === f.categoria)?.tag;
+  return tag && !slugText(f.nombre).includes(slugText(tag)) ? `${f.nombre} (${tag})` : f.nombre;
+}
+
+/** Sabores separados por tipo (agua, crema, sin azúcar...), sin los tipos vacíos. */
 export function flavorsByType(sabores) {
   return FLAVOR_TYPES.map((t) => ({ ...t, items: (sabores || []).filter((f) => f.categoria === t.id) })).filter((t) => t.items.length);
 }
@@ -188,11 +203,11 @@ export function flavorLimit(categoria, raw) {
 export const MAX_TOPPINGS = 5;
 
 /**
- * Los tamaños con sabores (cucuruchos y potes) y las promos con sabores aceptan toppings. Las reglas
+ * Los potes por kilo, y los cucuruchos y promos que lleven sabores, aceptan toppings. Las reglas
  * compartidas no permiten guardar un campo propio, así que sale de la categoría.
  */
 export function toppingsAllowed(categoria, maxSabores = 0) {
-  return Boolean(DEFAULT_FLAVORS[categoria]) || (categoria === "promos" && maxSabores > 0);
+  return Boolean(DEFAULT_FLAVORS[categoria]) || (["cucuruchos", "promos"].includes(categoria) && maxSabores > 0);
 }
 
 /** Cruza los ids elegidos con los toppings disponibles hoy. */
@@ -206,21 +221,97 @@ export function toppingsTotal(list) {
   return (list || []).reduce((sum, t) => sum + (Number(t.valor) || 0), 0);
 }
 
-export function hasFlavors(product) {
-  return Number(product?.maxSabores) > 0;
+/**
+ * Potes a los que el cliente les elige sabores: [{ label, max }]. Un producto común tiene uno solo;
+ * una promo armada con productos tiene uno por cada pote que trae.
+ */
+export function flavorSlots(product) {
+  if (product?.incluye?.length) return product.potes;
+  const max = Number(product?.maxSabores) || 0;
+  return max > 0 ? [{ label: "", max }] : [];
 }
 
-/** Cruza los ids elegidos con los sabores disponibles hoy, sin repetir y sin pasar el máximo. */
-export function pickFlavors(product, ids, sabores) {
-  if (!hasFlavors(product) || !Array.isArray(ids)) return [];
+export function hasFlavors(product) {
+  return flavorSlots(product).length > 0;
+}
+
+/**
+ * Sabores elegidos en cada pote: cruza los ids de la línea del carrito con los sabores disponibles
+ * hoy, sin repetir dentro del pote y sin pasar su máximo.
+ */
+export function pickFlavors(product, item, sabores) {
   const byId = new Map((sabores || []).map((f) => [f.id, f]));
-  return [...new Set(ids)].map((id) => byId.get(id)).filter(Boolean).slice(0, product.maxSabores);
+  const ids = product?.incluye?.length ? item.potes : [item.sabores];
+  return flavorSlots(product).map((slot, i) => ({
+    ...slot,
+    sabores: [...new Set(Array.isArray(ids?.[i]) ? ids[i] : [])]
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .slice(0, slot.max),
+  }));
+}
+
+/** Forma en que el carrito guarda los sabores elegidos (una lista de ids por pote). */
+export function flavorsForCart(product, picked) {
+  return product?.incluye?.length ? { sabores: [], potes: picked } : { sabores: picked[0] || [], potes: [] };
 }
 
 export function flavorsHint(product) {
-  const n = Number(product?.maxSabores) || 0;
-  if (!n) return "";
+  const slots = flavorSlots(product);
+  if (!slots.length) return "";
+  if (slots.length > 1) return "Elegís los sabores de cada uno";
+  const n = slots[0].max;
   return n === 1 ? "Elegís 1 sabor" : `Elegís hasta ${n} sabores`;
+}
+
+/* ---------------- Promos armadas con productos ---------------- */
+
+// Qué trae la promo. Las reglas compartidas no aceptan campos nuevos, así que se guarda en
+// `ingredientes` (listas de textos de hasta 40 caracteres), que la heladería no usa para otra cosa:
+//   pan:      productos de la carta, "cantidad|id" ("cantidad|id|fijo" = sin elegir sabores)
+//   aderezos: lo que no está en la carta, en texto ("1 champagne")
+export const MAX_COMBO_ITEMS = 6;
+export const MAX_COMBO_QTY = 6;
+export const MAX_COMBO_EXTRAS = 6;
+export const MAX_COMBO_TEXT = 40;
+
+const listOf = (v) => (v && typeof v === "object" ? Object.values(v) : []).filter((x) => typeof x === "string");
+
+export function parseCombo(raw) {
+  const incluye = listOf(raw?.pan)
+    .map((x) => x.match(/^([1-9]\d?)\|([^|]+)(\|fijo)?$/))
+    .filter(Boolean)
+    .slice(0, MAX_COMBO_ITEMS)
+    .map((m) => ({ id: m[2], qty: Math.min(MAX_COMBO_QTY, Number(m[1])), fijo: Boolean(m[3]) }));
+  return { incluye, extras: cleanComboExtras(listOf(raw?.aderezos)) };
+}
+
+/** Acepta una lista o el texto del panel, separado por comas o renglones. */
+export function cleanComboExtras(raw) {
+  const list = Array.isArray(raw) ? raw : String(raw ?? "").split(/[,\n]/);
+  return list.map((x) => x.trim().slice(0, MAX_COMBO_TEXT).trim()).filter(Boolean).slice(0, MAX_COMBO_EXTRAS);
+}
+
+/** null = la promo no tiene nada armado y no se guarda el campo. */
+export function encodeCombo({ incluye, extras }) {
+  const pan = (incluye || [])
+    .filter((x) => x.id)
+    .slice(0, MAX_COMBO_ITEMS)
+    .map((x) => `${x.qty}|${x.id}${x.fijo ? "|fijo" : ""}`);
+  const aderezos = cleanComboExtras(extras);
+  if (!pan.length && !aderezos.length) return null;
+  return { ...(pan.length ? { pan } : {}), ...(aderezos.length ? { aderezos } : {}) };
+}
+
+/** Un producto puede ir adentro de una promo si se vende solo. */
+export function canGoInCombo(product) {
+  return !isExtra(product) && product.categoria !== "promos" && product.categoria !== "otros";
+}
+
+/** "2 x 1/2 kg + 1 champagne". Vacío si el producto no es una promo armada. */
+export function comboText(product) {
+  const items = (product?.incluye || []).map((x) => (x.qty > 1 ? `${x.qty} x ${x.nombre}` : x.nombre));
+  return [...items, ...(product?.extras || [])].join(" + ");
 }
 
 /* ---------------- Zonas de envío ---------------- */

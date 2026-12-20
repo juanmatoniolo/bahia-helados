@@ -5,7 +5,7 @@ import { createUserWithEmailAndPassword, getAuth, inMemoryPersistence, sendPassw
 import { get, push, ref, remove, set, update } from "firebase/database";
 import { firebaseConfig, getAuthClient, getDb } from "./firebase";
 import { idToken } from "./session";
-import { categoryLabel, categoryOf, flavorLimit, isFlavorCategory } from "./site";
+import { categoryLabel, categoryOf, encodeCombo, flavorLimit, isFlavorCategory } from "./site";
 import { HAPPY_PREFIX, MAX_FRANJAS, WEEK_ORDER, isHHMM } from "@/utils/horarios";
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
@@ -40,7 +40,10 @@ export function cleanComida(raw) {
   // Cuántos sabores lleva (0 = ninguno, no se guarda). Sin dato válido, el valor inicial de la categoría.
   const maxSabores = flavorLimit(categoriaId, raw.maxSabores ?? raw.medallones);
   // Se guarda en `medallones`: las reglas compartidas de CardCloude rechazan cualquier otro campo.
-  if (maxSabores > 0) out.medallones = maxSabores;
+  // Promos armadas: lo que trae va en `ingredientes` y el máximo de sabores sale de cada producto.
+  const combo = categoriaId === "promos" ? encodeCombo(raw) : null;
+  if (combo) out.ingredientes = combo;
+  if (maxSabores > 0 && !combo?.pan) out.medallones = maxSabores;
   return out;
 }
 

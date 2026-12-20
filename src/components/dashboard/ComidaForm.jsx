@@ -3,9 +3,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import Loading from "@/components/Loading";
-import { deleteComida, getComida, saveComida } from "@/lib/admin-data";
+import { deleteComida, getComida, getComidas, saveComida } from "@/lib/admin-data";
+import { normalizeProducts } from "@/lib/menu-shared";
 import { authError } from "@/lib/session";
-import { CATEGORIES, CATEGORY_GROUPS, DEFAULT_FLAVORS, MAX_FLAVORS, MIN_FLAVORS, TOPPING_CATEGORY, categoryOf, flavorLimit, isFlavorCategory, toppingsAllowed } from "@/lib/site";
+import { CATEGORIES, CATEGORY_GROUPS, DEFAULT_FLAVORS, MAX_FLAVORS, MIN_FLAVORS, TOPPING_CATEGORY, categoryOf, flavorLimit, isFlavorCategory, parseCombo, toppingsAllowed } from "@/lib/site";
+import ComboFields from "./ComboFields";
 import { useDashboard } from "./DashboardShell";
 import ImageUploader from "./ImageUploader";
 import PublishPreview from "./PublishPreview";
@@ -20,6 +22,8 @@ const EMPTY = {
   valorOferta: "",
   imagen: "",
   maxSabores: 0,
+  incluye: [],
+  extras: "",
   oculto: false,
 };
 
@@ -60,6 +64,20 @@ function ComidaEditor({ id, preset, onFinished }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
+  // Productos de la carta para armar promos. Solo se leen si hacen falta.
+  const [products, setProducts] = useState(null);
+  const isPromo = form?.categoria === "promos";
+
+  useEffect(() => {
+    if (!isPromo) return undefined;
+    let alive = true;
+    getComidas(local)
+      .then((c) => alive && setProducts(normalizeProducts(c)))
+      .catch((e) => alive && setError(authError(e)));
+    return () => {
+      alive = false;
+    };
+  }, [isPromo, local]);
 
   useEffect(() => {
     if (!id) return;
@@ -72,6 +90,7 @@ function ComidaEditor({ id, preset, onFinished }) {
           return;
         }
         const categoria = categoryOf(c.categoria, c.nombre);
+        const combo = parseCombo(c.ingredientes);
         setForm({
           ...EMPTY,
           ...c,
@@ -80,6 +99,8 @@ function ComidaEditor({ id, preset, onFinished }) {
           valor: String(c.valor ?? ""),
           valorOferta: c.valorOferta ? String(c.valorOferta) : "",
           descripcion: c.descripcion || "",
+          incluye: combo.incluye,
+          extras: combo.extras.join(", "),
         });
         setOriginal(c.imagen || "");
       })
@@ -94,6 +115,7 @@ function ComidaEditor({ id, preset, onFinished }) {
 
   const isSabor = isFlavorCategory(form.categoria);
   const isTopping = form.categoria === TOPPING_CATEGORY;
+  const isCombo = isPromo && form.incluye.some((x) => x.id);
   const noun = isSabor ? "sabor" : isTopping ? "topping" : "producto";
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
@@ -107,6 +129,8 @@ function ComidaEditor({ id, preset, onFinished }) {
     if (!form.nombre.trim()) return setError("Poné un nombre.");
     if (!isSabor && !isTopping && !(Number(form.valor) > 0)) return setError("Poné un precio mayor a 0.");
     if (offerInvalid) return setError("El precio de oferta tiene que ser menor al precio normal.");
+    if (isPromo && form.incluye.some((x) => !x.id)) return setError("Elegí el producto que falta en la promo o quitalo.");
+    if (isPromo && products && form.incluye.some((x) => !products.some((p) => p.id === x.id))) return setError("La promo tiene un producto que ya no existe. Elegí otro o quitalo.");
     if (form.descripcion.length > 400) return setError("La descripción supera los 400 caracteres.");
     setSaving(true);
     setError("");
@@ -162,6 +186,15 @@ function ComidaEditor({ id, preset, onFinished }) {
           </label>
         </div>
 
+        {isPromo ? (
+          <section className={s.formSection} aria-labelledby="sec-combo">
+            <h2 id="sec-combo" className={s.h2}>
+              ¿Qué trae la promo?
+            </h2>
+            <ComboFields incluye={form.incluye} extras={form.extras} products={products} onIncluye={set("incluye")} onExtras={set("extras")} />
+          </section>
+        ) : null}
+
         <section className={s.formSection} aria-labelledby="sec-foto">
           <h2 id="sec-foto" className={s.h2}>
             Foto
@@ -193,7 +226,7 @@ function ComidaEditor({ id, preset, onFinished }) {
           </h2>
 
           {isSabor ? (
-            <p className="hint">Los sabores no llevan precio: el cliente los elige dentro de cada tamaño. Si es de agua o de crema se define en Categoría.</p>
+            <p className="hint">Los sabores no llevan precio: el cliente los elige dentro de cada tamaño. Si es de agua, de crema, sin azúcar, 0% grasa o edición limitada se define en Categoría.</p>
           ) : isTopping ? (
             <label className="field">
               <span>Precio del topping ($)</span>
@@ -227,7 +260,8 @@ function ComidaEditor({ id, preset, onFinished }) {
                 ) : null}
               </div>
 
-              <label className="field">
+              {/* En una promo armada, los sabores salen de cada producto que trae. */}
+              {isCombo ? null : <label className="field">
                 <span>¿Cuántos sabores puede elegir el cliente?</span>
                 <select className="input" value={form.maxSabores} onChange={(e) => set("maxSabores")(Number(e.target.value))}>
                   {!DEFAULT_FLAVORS[form.categoria] ? <option value={0}>No lleva sabores</option> : null}
@@ -237,9 +271,9 @@ function ComidaEditor({ id, preset, onFinished }) {
                     </option>
                   ))}
                 </select>
-              </label>
+              </label>}
 
-              {toppingsAllowed(form.categoria, form.maxSabores) ? (
+              {!isCombo && toppingsAllowed(form.categoria, form.maxSabores) ? (
                 <p className="hint">En la carta el cliente puede sumarle los toppings que tengas cargados.</p>
               ) : null}
             </>
@@ -253,7 +287,7 @@ function ComidaEditor({ id, preset, onFinished }) {
       </div>
 
       <aside className={s.formSide}>
-        <PublishPreview data={form} />
+        <PublishPreview data={form} products={products} />
       </aside>
 
       <div className={s.saveBar}>

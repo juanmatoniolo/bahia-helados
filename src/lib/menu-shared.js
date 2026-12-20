@@ -1,5 +1,5 @@
 // Normalización de datos de la base. Sin dependencias de runtime: sirve en server, cliente y OG.
-import { CATEGORIES, CATEGORY_GROUPS, categoryOf, cleanOptions, flavorLimit, slugText, toppingsAllowed } from "./site";
+import { CATEGORIES, CATEGORY_GROUPS, categoryOf, cleanOptions, flavorLimit, parseCombo, slugText, toppingsAllowed } from "./site";
 
 function str(v, max = 500) {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
@@ -22,6 +22,7 @@ export function normalizeProduct(id, raw) {
   const categoria = categoryOf(r.categoria, r.nombre);
   // 0 = no lleva sabores. Se guarda en `medallones` (campo de las reglas compartidas de CardCloude).
   const maxSabores = flavorLimit(categoria, r.maxSabores ?? r.medallones);
+  const combo = categoria === "promos" ? parseCombo(r.ingredientes) : { incluye: [], extras: [] };
   return {
     id: String(id),
     nombre: str(r.nombre, 80) || "Sin nombre",
@@ -34,7 +35,36 @@ export function normalizeProduct(id, raw) {
     maxSabores,
     aceptaToppings: toppingsAllowed(categoria, maxSabores),
     oculto: Boolean(r.oculto),
+    // Promos armadas: resolveCombo completa nombres y potes con los productos de la carta.
+    ...combo,
+    potes: [],
+    incompleta: false,
   };
+}
+
+/**
+ * Completa una promo con los productos que trae. El nombre y el máximo de sabores salen del producto,
+ * así un cambio en "1/2 kg" llega solo a la promo. Si uno se borró, la promo queda `incompleta`.
+ */
+export function resolveCombo(promo, products) {
+  if (!promo.incluye.length) return promo;
+  const incluye = promo.incluye.map((x) => {
+    const p = products.find((q) => q.id === x.id);
+    if (!p) return { ...x, nombre: "Producto borrado", maxSabores: 0, falta: true };
+    return { ...x, nombre: productLabel(p, products), maxSabores: x.fijo ? 0 : p.maxSabores };
+  });
+  const potes = incluye
+    .filter((x) => x.maxSabores > 0)
+    .flatMap((x) =>
+      Array.from({ length: x.qty }, (_, i) => ({ label: x.qty > 1 ? `${x.nombre} (${i + 1} de ${x.qty})` : x.nombre, max: x.maxSabores })),
+    );
+  return { ...promo, incluye, potes, incompleta: incluye.some((x) => x.falta), aceptaToppings: potes.length > 0 };
+}
+
+/** Nombre del producto; con la descripción si hay otro que se llama igual (los "Pote x 3L"). */
+export function productLabel(p, products) {
+  const repeated = products.some((q) => q.id !== p.id && q.categoria === p.categoria && slugText(q.nombre) === slugText(p.nombre));
+  return repeated && p.descripcion ? `${p.nombre} (${p.descripcion})` : p.nombre;
 }
 
 const itemKey = (name) => slugText(name).replace(/[^a-z0-9/]/g, "");
@@ -56,8 +86,9 @@ export function missingItems(category, products) {
 export function normalizeProducts(raw) {
   if (!raw || typeof raw !== "object") return [];
   const order = Object.fromEntries(CATEGORIES.map((c, i) => [c.id, i]));
-  return Object.entries(raw)
-    .map(([id, p]) => normalizeProduct(id, p))
+  const all = Object.entries(raw).map(([id, p]) => normalizeProduct(id, p));
+  return all
+    .map((p) => resolveCombo(p, all))
     .sort((a, b) => order[a.categoria] - order[b.categoria] || itemOrder(a) - itemOrder(b) || a.nombre.localeCompare(b.nombre, "es"));
 }
 

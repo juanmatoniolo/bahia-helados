@@ -7,7 +7,7 @@ import FlavorPicker from "@/components/menu/FlavorPicker";
 import ProductImage from "@/components/menu/ProductImage";
 import ToppingPicker from "@/components/menu/ToppingPicker";
 import { removeItem, updateItem } from "@/lib/cart";
-import { formatPrice, hasFlavors, pickToppings, toppingsTotal, unitPrice } from "@/lib/site";
+import { comboText, flavorName, flavorsForCart, formatPrice, hasFlavors, pickToppings, toppingsTotal, unitPrice } from "@/lib/site";
 import s from "./checkout.module.css";
 
 const toppingPrice = (t) => (t.valor > 0 ? `+${formatPrice(t.valor)}` : "sin cargo");
@@ -17,7 +17,9 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
   const [nota, setNota] = useState(line.nota || "");
   // null = cerrado; "sabores" o "toppings" = qué se está editando.
   const [mode, setMode] = useState(null);
+  // Una lista de sabores por pote.
   const [draft, setDraft] = useState([]);
+  const [openSlot, setOpenSlot] = useState(0);
   const [draftExtras, setDraftExtras] = useState([]);
   const notaId = `nota-${line.key}`;
   const flavorsEditable = hasFlavors(product) && sabores.length > 0;
@@ -27,7 +29,8 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
   const draftUnit = unitPrice(product) + toppingsTotal(pickToppings(product, draftExtras, toppings));
 
   function openEditor(next) {
-    setDraft(line.sabores.map((f) => f.id));
+    setDraft(line.potes.map((p) => p.sabores.map((f) => f.id)));
+    setOpenSlot(Math.max(0, line.potes.findIndex((p) => p.sabores.length === 0)));
     setDraftExtras(chosen.map((t) => t.id));
     setMode(next);
   }
@@ -35,7 +38,7 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
   function save() {
     // Cambiar sabores o toppings cambia la key y remonta la línea: primero se cierra la hoja.
     setMode(null);
-    updateItem(line.key, { sabores: draft, toppings: draftExtras });
+    updateItem(line.key, { ...flavorsForCart(product, draft), toppings: draftExtras });
   }
 
   return (
@@ -48,21 +51,24 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
         </div>
         <p className={s.lineUnit}>
           {formatPrice(line.unit)} c/u
-          {extrasTotal > 0 ? ` (helado ${formatPrice(unitPrice(product))} + toppings ${formatPrice(extrasTotal)})` : ""}
+          {extrasTotal > 0 ? ` (${product.categoria === "promos" ? "promo" : "helado"} ${formatPrice(unitPrice(product))} + toppings ${formatPrice(extrasTotal)})` : ""}
         </p>
-        {line.sabores?.length ? (
-          <p className={s.lineExtras}>
-            <span className="visually-hidden">Sabores: </span>
-            {line.sabores.map((f) => f.nombre).join(", ")}
-          </p>
-        ) : null}
+        {comboText(product) ? <p className={s.lineExtras}>Trae {comboText(product)}</p> : null}
+        {line.potes.map((p, i) =>
+          p.sabores.length ? (
+            <p key={i} className={s.lineExtras}>
+              {p.label ? <strong>{p.label}: </strong> : <span className="visually-hidden">Sabores: </span>}
+              {p.sabores.map(flavorName).join(", ")}
+            </p>
+          ) : null,
+        )}
         {chosen.length ? (
           <p className={s.lineExtras}>
             <span className="visually-hidden">Toppings: </span>
             {chosen.map((t) => `${t.nombre} (${toppingPrice(t)})`).join(", ")}
           </p>
         ) : null}
-        {line.needsFlavors ? <p className="error-text">Los sabores que elegiste ya no están. Elegí otros.</p> : null}
+        {line.needsFlavors ? <p className="error-text">{line.potes.length > 1 ? "Faltan los sabores de alguno de los potes. Tocá Cambiar sabores." : "Los sabores que elegiste ya no están. Elegí otros."}</p> : null}
 
         {flavorsEditable || toppingsEditable ? (
           <div className={s.editRow}>
@@ -117,7 +123,7 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
             <button
               type="button"
               className="btn btn-primary btn-lg btn-block"
-              disabled={mode === "sabores" && draft.length === 0}
+              disabled={mode === "sabores" && draft.some((ids) => ids.length === 0)}
               onClick={save}
             >
               {mode === "toppings" ? `Listo · ${formatPrice(draftUnit)} c/u` : "Listo"}
@@ -125,7 +131,15 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
           }
         >
           {mode === "sabores" ? (
-            <FlavorPicker product={product} sabores={sabores} value={draft} onChange={setDraft} name={`sabores-${line.key}`} />
+            <FlavorPicker
+              product={product}
+              sabores={sabores}
+              value={draft}
+              onChange={setDraft}
+              open={openSlot}
+              onOpen={setOpenSlot}
+              name={`sabores-${line.key}`}
+            />
           ) : null}
           {mode === "toppings" ? (
             <ToppingPicker toppings={toppings} value={draftExtras} onChange={setDraftExtras} name={`toppings-${line.key}`} />

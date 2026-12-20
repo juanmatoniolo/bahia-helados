@@ -1,5 +1,5 @@
 "use client";
-import { SITE_NAME, flavorsHint, formatPrice, hasFlavors, hasOffer, productPath, unitPrice } from "@/lib/site";
+import { SITE_NAME, comboText, flavorsHint, formatPrice, hasFlavors, hasOffer, productPath, unitPrice } from "@/lib/site";
 import ShareButton from "@/components/ui/ShareButton";
 import ProductImage from "./ProductImage";
 import s from "./menu.module.css";
@@ -30,6 +30,7 @@ export default function ProductRow({ product, onOpen }) {
           </button>
         </h3>
         {product.descripcion ? <p className={s.rowDesc}>{product.descripcion}</p> : null}
+        {comboText(product) ? <p className={s.rowDesc}>Trae {comboText(product)}</p> : null}
         {hasFlavors(product) ? <p className={s.flavorHint}>{flavorsHint(product)}</p> : null}
         <div className={s.rowMeta}>
           <Price product={product} />
