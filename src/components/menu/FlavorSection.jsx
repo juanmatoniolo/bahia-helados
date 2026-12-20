@@ -1,4 +1,5 @@
 import { flavorsByType } from "@/lib/site";
+import FlavorNav from "./FlavorNav";
 import s from "./menu.module.css";
 
 /** Sabores al final de la carta, en una pizarra blanca separada por tipo, con accesos a cada uno. */
@@ -15,15 +16,7 @@ export default function FlavorSection({ sabores }) {
         <p className={s.sectionNote}>Elegilos al armar tu cucurucho o tu pote.</p>
       </div>
       <div className={s.boardWrap}>
-        {types.length > 1 ? (
-          <nav className={s.boardNav} aria-label="Tipos de sabores">
-            {types.map((t) => (
-              <a key={t.id} href={`#${t.id}`} className={s.chip}>
-                {t.short}
-              </a>
-            ))}
-          </nav>
-        ) : null}
+        {types.length > 1 ? <FlavorNav types={types} /> : null}
         <div className={s.board}>
           {types.map((t) => (
             <div key={t.id} id={t.id} className={s.flavorType}>

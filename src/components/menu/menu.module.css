@@ -560,19 +560,45 @@
   color: var(--text-muted);
 }
 
+/* --bar-h: alto de la barra de categorías, para que los accesos peguen justo debajo. */
 .boardWrap {
+  --bar-h: 57px;
   min-width: 0;
 }
 
+/* En la hora feliz, el aviso cuelga 40 px más abajo. */
+:global(html):has(.happyBar) .boardWrap {
+  --bar-h: 97px;
+}
+
 .boardNav {
+  position: sticky;
+  top: var(--bar-h);
+  z-index: 10;
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  margin: 0 calc(-1 * var(--gutter)) 8px;
+  padding: 6px var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--bg);
+}
+
+.boardNav::-webkit-scrollbar {
+  display: none;
 }
 
 .boardNav .chip {
+  flex: none;
+}
+
+.boardNav .chip:not(.chipActive) {
   background: var(--surface);
+}
+
+/* Que el título del tipo no quede tapado por los accesos fijos. */
+.board .flavorType {
+  scroll-margin-top: 60px;
 }
 
 /* Pizarra blanca con marco de la marca. */
@@ -1310,6 +1336,16 @@
   .row:hover {
     border-color: var(--accent);
     background: var(--surface);
+  }
+  .boardWrap {
+    --bar-h: 65px;
+  }
+  :global(html):has(.happyBar) .boardWrap {
+    --bar-h: 105px;
+  }
+  .boardNav {
+    margin-inline: 0;
+    padding-inline: 0;
   }
   .board {
     padding: 30px 34px 22px;
