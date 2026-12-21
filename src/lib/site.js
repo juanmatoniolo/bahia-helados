@@ -348,12 +348,14 @@ export function comboText(product) {
 
 /* ---------------- Zonas de envío ---------------- */
 
-// Cada zona lee su costo del campo indicado en datos (lo carga el dueño en el panel).
-// `happy`: el envío de esa zona es gratis durante el Happy Helado.
-export const SHIPPING_ZONES = [
-  { id: "ciudad", label: "Dentro de Chajarí", field: "costoEnvio", happy: true },
-  { id: "fuera", label: "Fuera de la ciudad (Ruta)", field: "costoEnvioFuera" },
-];
+// El delivery sale solo durante el Happy Helado, dentro de la ciudad y gratis. El resto del tiempo
+// se retira en el local. `happy`: el envío de esa zona es gratis durante el Happy Helado.
+export const SHIPPING_ZONES = [{ id: "ciudad", label: `Dentro de ${SITE_CITY}`, field: "costoEnvio", happy: true }];
+
+/** Hay delivery: el local lo tiene activo y está corriendo el Happy Helado. */
+export function deliveryOpen(datos, happyNow) {
+  return cleanOptions(datos?.opciones).envio && Boolean(happyNow);
+}
 
 export function shippingZone(id) {
   return SHIPPING_ZONES.find((z) => z.id === id) || SHIPPING_ZONES[0];
@@ -408,13 +410,16 @@ export function paymentText(method) {
   return method.soloLocal ? `${method.label} (solo en el local)` : method.label;
 }
 
-/** Corrige lo elegido si el local apagó esa opción (el navegador puede tener guardada una anterior). */
-export function allowedBuyer(buyer, datos) {
-  const options = cleanOptions(datos?.opciones);
-  const entrega = options.envio ? buyer.entrega : "retiro";
+/**
+ * Corrige lo elegido si el local apagó esa opción o no hay delivery ahora (el navegador puede tener
+ * guardada una anterior).
+ */
+export function allowedBuyer(buyer, datos, happyNow = false) {
+  const entrega = deliveryOpen(datos, happyNow) ? buyer.entrega : "retiro";
   return {
     ...buyer,
     entrega,
+    zona: shippingZone(buyer.zona).id,
     pago: paymentMethods(datos, entrega).some((m) => m.id === buyer.pago) ? buyer.pago : "efectivo",
   };
 }

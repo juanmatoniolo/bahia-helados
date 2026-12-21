@@ -2,7 +2,7 @@
 import { Clock, CreditCard, MapPin } from "lucide-react";
 import Sheet from "@/components/ui/Sheet";
 import { FacebookIcon, InstagramIcon, WhatsAppIcon } from "@/components/BrandIcons";
-import { SHIPPING_ZONES, cleanOptions, envioLabel, facebookUrl, fullAddress, instagramUrl, directionsUrl, paymentMethods, paymentText, shippingCost, waNumber } from "@/lib/site";
+import { HAPPY_NAME, SHIPPING_ZONES, cleanOptions, facebookUrl, fullAddress, instagramUrl, directionsUrl, paymentMethods, paymentText, waNumber } from "@/lib/site";
 import { DAY_KEYS, DAY_LABELS, WEEK_ORDER, franjasText, hasAnyHorario, nowInZone } from "@/utils/horarios";
 import { StatusPill, useOpenStatus } from "./Hero";
 import s from "./menu.module.css";
@@ -59,17 +59,10 @@ export default function InfoSheet({ open, onClose, datos, horarios }) {
           Envío
         </h3>
         {cleanOptions(datos.opciones).envio ? (
-          <>
-            <ul className={s.hours}>
-              {SHIPPING_ZONES.map((z) => (
-                <li key={z.id}>
-                  <span>{z.label}</span>
-                  <strong>{envioLabel(shippingCost(datos, z.id))}</strong>
-                </li>
-              ))}
-            </ul>
-            <p>También podés retirar en el local.</p>
-          </>
+          <p>
+            Envío gratis {SHIPPING_ZONES[0].label.charAt(0).toLowerCase() + SHIPPING_ZONES[0].label.slice(1)} solo durante el {HAPPY_NAME}. El
+            resto del tiempo, retiro en el local.
+          </p>
         ) : (
           <p>Por ahora solo retiro en el local.</p>
         )}

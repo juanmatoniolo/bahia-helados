@@ -17,10 +17,8 @@ export function buildOrderMessage({ datos, lines, subtotal, buyer, happyNow = fa
   out.push(`*Cliente:* ${buyer.nombre.trim()}`);
   out.push(`*Entrega:* ${envio ? "Envío a domicilio" : "Retiro en el local"}`);
   if (envio) {
-    const fuera = shippingZone(buyer.zona).id === "fuera";
     out.push(`*Zona:* ${shippingZone(buyer.zona).label}`);
-    // En la zona de ruta la dirección va tal cual, sin agregarle la ciudad.
-    out.push(`*Dirección:* ${fuera ? buyer.direccion.trim() : fullAddress(buyer.direccion.trim())}`);
+    out.push(`*Dirección:* ${fullAddress(buyer.direccion.trim())}`);
     if (buyer.referencia.trim()) out.push(`*Referencia:* ${buyer.referencia.trim()}`);
   }
   out.push(`*Pago:* ${paymentLabel(buyer.pago)}`);

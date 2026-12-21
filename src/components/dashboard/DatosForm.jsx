@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Loading from "@/components/Loading";
 import { getDatos, saveDatos } from "@/lib/admin-data";
 import { authError } from "@/lib/session";
-import { PAYMENT_METHODS, SHIPPING_ZONES, cleanOptions, envioLabel, paymentText, fullAddress, instagramUrl, facebookUrl, waNumber } from "@/lib/site";
+import { PAYMENT_METHODS, cleanOptions, paymentText, fullAddress, instagramUrl, facebookUrl, waNumber } from "@/lib/site";
 import { useDashboard } from "./DashboardShell";
 import s from "./dashboard.module.css";
 
@@ -97,24 +97,7 @@ export default function DatosForm() {
           {form.opciones.transferencia ? null : <span className="hint">No se muestra mientras Transferencia esté sin marcar.</span>}
           <input className="input" value={form.alias} onChange={set("alias")} maxLength={60} placeholder="bahia.helados" autoCapitalize="none" />
         </label>
-        <div className="field">
-          <div className={s.row2}>
-            {SHIPPING_ZONES.map((z) => (
-              <label key={z.id} className="field">
-                <span>Envío {z.label.charAt(0).toLowerCase() + z.label.slice(1)} ($)</span>
-                <input
-                  className="input"
-                  inputMode="numeric"
-                  value={form[z.field]}
-                  onChange={(e) => setForm((f) => ({ ...f, [z.field]: e.target.value.replace(/\D/g, "").slice(0, 9) }))}
-                  placeholder="A confirmar"
-                />
-                <span className="hint">En la carta: {envioLabel(form[z.field])}</span>
-              </label>
-            ))}
-          </div>
-          <span className="hint">Vacío = a confirmar, 0 = gratis.</span>
-        </div>
+        <p className="hint">El delivery sale solo durante el Happy Helado (menú Envío gratis), gratis dentro de Chajarí. El resto del tiempo el cliente retira en el local.</p>
       </fieldset>
 
       <fieldset className={s.card}>

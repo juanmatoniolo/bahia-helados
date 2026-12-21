@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Banknote, Bike, Check, Copy, CreditCard, Landmark, MapPin, Route, Store } from "lucide-react";
-import { HAPPY_NAME, SHIPPING_ZONES, cleanOptions, envioLabel, shippingCost } from "@/lib/site";
+import { Banknote, Bike, Check, Copy, CreditCard, Landmark, Store } from "lucide-react";
+import { HAPPY_NAME, SHIPPING_ZONES, cleanOptions, deliveryOpen } from "@/lib/site";
 import s from "./checkout.module.css";
 
 function Choice({ name, value, checked, onChange, icon: Icon, title, note }) {
@@ -21,6 +21,8 @@ export default function BuyerForm({ buyer, setBuyer, datos, happyNow = false, er
   const [copied, setCopied] = useState(false);
   const set = (k) => (v) => setBuyer((b) => ({ ...b, [k]: v }));
   const options = cleanOptions(datos.opciones);
+  // El delivery sale solo durante el Happy Helado; el resto del tiempo se retira en el local.
+  const delivery = deliveryOpen(datos, happyNow);
 
   async function copyAlias() {
     try {
@@ -56,7 +58,7 @@ export default function BuyerForm({ buyer, setBuyer, datos, happyNow = false, er
       <fieldset className={s.fieldset}>
         <legend className="label">¿Cómo lo recibís?</legend>
         <div className={s.choices}>
-          {options.envio ? (
+          {delivery ? (
             <Choice
               name="entrega"
               value="envio"
@@ -64,7 +66,7 @@ export default function BuyerForm({ buyer, setBuyer, datos, happyNow = false, er
               onChange={set("entrega")}
               icon={Bike}
               title="Envío a domicilio"
-              note="El costo depende de la zona"
+              note={`Gratis ${SHIPPING_ZONES[0].label.charAt(0).toLowerCase() + SHIPPING_ZONES[0].label.slice(1)} por ${HAPPY_NAME}`}
             />
           ) : null}
           <Choice
@@ -77,27 +79,11 @@ export default function BuyerForm({ buyer, setBuyer, datos, happyNow = false, er
             note="Sin costo"
           />
         </div>
+        {options.envio && !delivery ? <p className="hint">Por ahora solo retiro en el local.</p> : null}
       </fieldset>
 
       {buyer.entrega === "envio" ? (
         <>
-          <fieldset className={s.fieldset}>
-            <legend className="label">¿A qué zona?</legend>
-            <div className={s.choices}>
-              {SHIPPING_ZONES.map((z) => (
-                <Choice
-                  key={z.id}
-                  name="zona"
-                  value={z.id}
-                  checked={buyer.zona === z.id}
-                  onChange={set("zona")}
-                  icon={z.id === "ciudad" ? MapPin : Route}
-                  title={z.label}
-                  note={`Envío: ${envioLabel(shippingCost(datos, z.id, happyNow))}${happyNow && z.happy ? ` por ${HAPPY_NAME}` : ""}`}
-                />
-              ))}
-            </div>
-          </fieldset>
           <label className="field">
             <span>Dirección</span>
             <input
