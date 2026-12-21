@@ -13,10 +13,10 @@ function repeatFlavors(slots, picked) {
  * Aviso cuando a una promo le faltan los sabores de algún pote: elegirlos o repetir los del que ya está.
  * Es un <dialog> propio porque se abre encima de la ficha, que también es un diálogo modal.
  */
-export default function MissingFlavors({ product, sabores, picked, action, onChoose, onRepeat, onClose }) {
+export default function MissingFlavors({ product, sabores, picked, action, onChoose, onRepeat, onClose, slots: given }) {
   const ref = useRef(null);
   const titleId = useId();
-  const slots = flavorSlots(product);
+  const slots = given || flavorSlots(product);
   const missing = slots.map((slot, i) => ({ ...slot, i })).filter(({ i }) => !picked[i]?.length);
   const from = picked.findIndex((ids) => ids.length);
   const byId = new Map(sabores.map((f) => [f.id, f]));

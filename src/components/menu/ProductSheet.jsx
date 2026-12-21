@@ -4,7 +4,7 @@ import Sheet from "@/components/ui/Sheet";
 import Stepper from "@/components/ui/Stepper";
 import ShareButton from "@/components/ui/ShareButton";
 import { addItem } from "@/lib/cart";
-import { SITE_NAME, comboText, flavorSlots, flavorsForCart, formatPrice, pickToppings, productPath, toppingsTotal, unitPrice } from "@/lib/site";
+import { SITE_NAME, comboText, flavorSlots, flavorsForCart, orderSlots, formatPrice, pickToppings, productPath, toppingsTotal, unitPrice } from "@/lib/site";
 import FlavorPicker from "./FlavorPicker";
 import MissingFlavors, { focusSlot } from "./MissingFlavors";
 import ProductImage from "./ProductImage";
@@ -13,21 +13,34 @@ import ToppingPicker from "./ToppingPicker";
 import s from "./menu.module.css";
 
 function ProductForm({ product, sabores, toppings, onAdded }) {
-  const slots = flavorSlots(product);
-  const withFlavors = slots.length > 0;
+  const withFlavors = flavorSlots(product).length > 0;
   const catalog = withFlavors && sabores.length > 0;
   const withToppings = product.aceptaToppings && toppings.length > 0;
   const [qty, setQty] = useState(1);
   const [nota, setNota] = useState("");
   // Una lista de sabores por pote.
-  const [picked, setPicked] = useState(() => slots.map(() => []));
+  const [picked, setPicked] = useState(() => flavorSlots(product).map(() => []));
   const [openSlot, setOpenSlot] = useState(0);
   const [extras, setExtras] = useState([]);
   const [error, setError] = useState(false);
   const [asking, setAsking] = useState(false);
   const pickerRef = useRef(null);
+  // Si se piden varios potes iguales, cada uno tiene sus sabores.
+  const slots = orderSlots(product, qty);
+  const perPote = !product.incluye?.length && slots.length > 1;
 
   const total = (unitPrice(product) + toppingsTotal(pickToppings(product, extras, toppings))) * qty;
+
+  function changeQty(n) {
+    setQty(n);
+    if (!withFlavors) return;
+    const len = orderSlots(product, n).length;
+    const next = Array.from({ length: len }, (_, i) => picked[i] || []);
+    setPicked(next);
+    if (len > 1) setOpenSlot(Math.max(0, next.findIndex((ids) => ids.length === 0)));
+    else setOpenSlot(0);
+    setError(false);
+  }
 
   function add(chosen) {
     if (catalog && chosen.some((ids) => ids.length === 0)) {
@@ -39,7 +52,20 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
       }
       return;
     }
-    addItem({ id: product.id, qty, ...(catalog ? flavorsForCart(product, chosen) : {}), toppings: withToppings ? extras : [], nota });
+    const base = { id: product.id, toppings: withToppings ? extras : [], nota };
+    if (catalog && perPote) {
+      // Una línea por combinación de sabores: los potes con los mismos sabores se juntan.
+      const groups = new Map();
+      for (const ids of chosen) {
+        const key = [...ids].sort().join(",");
+        const g = groups.get(key);
+        if (g) g.qty += 1;
+        else groups.set(key, { ids, qty: 1 });
+      }
+      for (const g of groups.values()) addItem({ ...base, qty: g.qty, ...flavorsForCart(product, [g.ids]) });
+    } else {
+      addItem({ ...base, qty, ...(catalog ? flavorsForCart(product, chosen) : {}) });
+    }
     onAdded(qty);
   }
 
@@ -68,6 +94,7 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
             open={openSlot}
             onOpen={setOpenSlot}
             name="sabores"
+            slots={slots}
           />
           {error ? (
             <p className="error-text" role="alert">
@@ -92,7 +119,7 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
       </label>
 
       <div className={s.addBar}>
-        <Stepper value={qty} onChange={setQty} max={20} />
+        <Stepper value={qty} onChange={changeQty} max={20} />
         <button type="button" className="btn btn-primary btn-lg" onClick={() => add(picked)} style={{ flex: 1 }}>
           Agregar {formatPrice(total)}
         </button>
@@ -103,6 +130,7 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
           product={product}
           sabores={sabores}
           picked={picked}
+          slots={slots}
           action="agregar"
           onClose={() => setAsking(false)}
           onChoose={(i) => {

@@ -11,8 +11,9 @@ const SEARCH_FROM = 12;
  * Sabores de un producto. `value` es una lista de ids por pote: los productos comunes tienen uno solo;
  * las promos con varios potes muestran uno por vez, con sus sabores propios.
  */
-export default function FlavorPicker({ product, sabores, value, onChange, open, onOpen, name = "sabores" }) {
-  const slots = flavorSlots(product);
+export default function FlavorPicker({ product, sabores, value, onChange, open, onOpen, name = "sabores", slots: given }) {
+  // `slots` permite partir en varios potes un producto pedido más de una vez.
+  const slots = given || flavorSlots(product);
   const rootRef = useRef(null);
 
   if (!sabores || sabores.length === 0) {

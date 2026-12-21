@@ -240,6 +240,17 @@ export function flavorSlots(product) {
   return max > 0 ? [{ label: "", max }] : [];
 }
 
+/**
+ * Potes a elegir en la ficha: si se piden varios del mismo producto (2 potes de 1/4 kg), cada uno
+ * lleva sus propios sabores, como en las promos.
+ */
+export function orderSlots(product, qty = 1) {
+  const slots = flavorSlots(product);
+  if (product?.incluye?.length || slots.length !== 1 || qty < 2) return slots;
+  const name = product.nombre || "Pote";
+  return Array.from({ length: qty }, (_, i) => ({ ...slots[0], label: `${name} (${i + 1} de ${qty})` }));
+}
+
 export function hasFlavors(product) {
   return flavorSlots(product).length > 0;
 }
