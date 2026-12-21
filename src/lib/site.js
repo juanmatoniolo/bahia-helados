@@ -251,6 +251,18 @@ export function orderSlots(product, qty = 1) {
   return Array.from({ length: qty }, (_, i) => ({ ...slots[0], label: `${name} (${i + 1} de ${qty})` }));
 }
 
+/** Junta los potes con los mismos sabores: [{ ids, qty }], en el orden en que aparecen. */
+export function groupPotes(picked) {
+  const groups = new Map();
+  for (const ids of picked) {
+    const key = [...ids].sort().join(",");
+    const g = groups.get(key);
+    if (g) g.qty += 1;
+    else groups.set(key, { ids, qty: 1 });
+  }
+  return [...groups.values()];
+}
+
 export function hasFlavors(product) {
   return flavorSlots(product).length > 0;
 }

@@ -7,8 +7,8 @@ import FlavorPicker from "@/components/menu/FlavorPicker";
 import MissingFlavors, { focusSlot } from "@/components/menu/MissingFlavors";
 import ProductImage from "@/components/menu/ProductImage";
 import ToppingPicker from "@/components/menu/ToppingPicker";
-import { removeItem, updateItem } from "@/lib/cart";
-import { comboText, flavorName, flavorsForCart, formatPrice, hasFlavors, pickToppings, toppingsTotal, unitPrice } from "@/lib/site";
+import { removeItem, splitItem, updateItem } from "@/lib/cart";
+import { comboText, flavorName, flavorsForCart, formatPrice, groupPotes, hasFlavors, orderSlots, pickToppings, toppingsTotal, unitPrice } from "@/lib/site";
 import s from "./checkout.module.css";
 
 const toppingPrice = (t) => (t.valor > 0 ? `+${formatPrice(t.valor)}` : "sin cargo");
@@ -29,11 +29,15 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
   const toppingsEditable = product.aceptaToppings && toppings.length > 0;
   const chosen = line.toppings || [];
   const extrasTotal = toppingsTotal(chosen);
+  // Una línea de varios potes iguales se edita pote por pote, como al pedirlos.
+  const slots = orderSlots(product, line.qty);
+  const perPote = !product.incluye?.length && slots.length > 1;
   const draftUnit = unitPrice(product) + toppingsTotal(pickToppings(product, draftExtras, toppings));
 
   function openEditor(next) {
-    setDraft(line.potes.map((p) => p.sabores.map((f) => f.id)));
-    setOpenSlot(Math.max(0, line.potes.findIndex((p) => p.sabores.length === 0)));
+    const current = line.potes.map((p) => p.sabores.map((f) => f.id));
+    setDraft(perPote ? slots.map(() => current[0] || []) : current);
+    setOpenSlot(perPote ? (current[0]?.length ? -1 : 0) : Math.max(0, line.potes.findIndex((p) => p.sabores.length === 0)));
     setDraftExtras(chosen.map((t) => t.id));
     setMode(next);
   }
@@ -45,6 +49,14 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
     }
     // Cambiar sabores o toppings cambia la key y remonta la línea: primero se cierra la hoja.
     setMode(null);
+    if (mode === "sabores" && perPote) {
+      // Si los potes quedan con sabores distintos, la línea se parte en una por combinación.
+      splitItem(
+        line.key,
+        groupPotes(chosen).map((g) => ({ qty: g.qty, ...flavorsForCart(product, [g.ids]) })),
+      );
+      return;
+    }
     updateItem(line.key, { ...flavorsForCart(product, chosen), toppings: draftExtras });
   }
 
@@ -147,12 +159,14 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
                 open={openSlot}
                 onOpen={setOpenSlot}
                 name={`sabores-${line.key}`}
+                slots={slots}
               />
               {asking ? (
                 <MissingFlavors
                   product={product}
                   sabores={sabores}
                   picked={draft}
+                  slots={slots}
                   action="guardar"
                   onClose={() => setAsking(false)}
                   onChoose={(i) => {

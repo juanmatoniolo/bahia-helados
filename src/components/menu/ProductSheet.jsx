@@ -4,7 +4,7 @@ import Sheet from "@/components/ui/Sheet";
 import Stepper from "@/components/ui/Stepper";
 import ShareButton from "@/components/ui/ShareButton";
 import { addItem } from "@/lib/cart";
-import { SITE_NAME, comboText, flavorSlots, flavorsForCart, orderSlots, formatPrice, pickToppings, productPath, toppingsTotal, unitPrice } from "@/lib/site";
+import { SITE_NAME, comboText, flavorSlots, flavorsForCart, groupPotes, orderSlots, formatPrice, pickToppings, productPath, toppingsTotal, unitPrice } from "@/lib/site";
 import FlavorPicker from "./FlavorPicker";
 import MissingFlavors, { focusSlot } from "./MissingFlavors";
 import ProductImage from "./ProductImage";
@@ -55,14 +55,7 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
     const base = { id: product.id, toppings: withToppings ? extras : [], nota };
     if (catalog && perPote) {
       // Una línea por combinación de sabores: los potes con los mismos sabores se juntan.
-      const groups = new Map();
-      for (const ids of chosen) {
-        const key = [...ids].sort().join(",");
-        const g = groups.get(key);
-        if (g) g.qty += 1;
-        else groups.set(key, { ids, qty: 1 });
-      }
-      for (const g of groups.values()) addItem({ ...base, qty: g.qty, ...flavorsForCart(product, [g.ids]) });
+      for (const g of groupPotes(chosen)) addItem({ ...base, qty: g.qty, ...flavorsForCart(product, [g.ids]) });
     } else {
       addItem({ ...base, qty, ...(catalog ? flavorsForCart(product, chosen) : {}) });
     }

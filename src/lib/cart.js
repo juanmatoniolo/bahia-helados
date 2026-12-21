@@ -120,6 +120,30 @@ export function updateItem(key, patch) {
   write(next);
 }
 
+/**
+ * Parte una línea en varias en su mismo lugar (`parts`: [{ qty, ...cambios }]), por ejemplo cuando
+ * cada pote de una línea de 2 pasa a tener sus propios sabores. Las que quedan iguales se juntan.
+ */
+export function splitItem(key, parts) {
+  const items = read();
+  const at = items.findIndex((i) => i.key === key);
+  if (at < 0) return;
+  const pieces = parts
+    .filter((p) => Number.isInteger(p.qty) && p.qty > 0)
+    .map((p) => {
+      const updated = { ...items[at], ...p };
+      updated.key = lineKey(updated);
+      return updated;
+    });
+  const next = [];
+  for (const i of [...items.slice(0, at), ...pieces, ...items.slice(at + 1)]) {
+    const dup = next.find((n) => n.key === i.key);
+    if (dup) dup.qty = Math.min(99, dup.qty + i.qty);
+    else next.push({ ...i });
+  }
+  write(next);
+}
+
 export function removeItem(key) {
   write(read().filter((i) => i.key !== key));
 }
