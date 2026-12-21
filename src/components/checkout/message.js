@@ -15,7 +15,7 @@ export function buildOrderMessage({ datos, lines, subtotal, buyer, happyNow = fa
   out.push(`*Pedido para ${datos.nombre || SITE_NAME}*`);
   out.push("");
   out.push(`*Cliente:* ${buyer.nombre.trim()}`);
-  out.push(`*Entrega:* ${envio ? "Envío a domicilio" : "Retiro en el local"}`);
+  out.push(`*Entrega:* ${envio ? "Delivery" : "Retiro en el local"}`);
   if (envio) {
     out.push(`*Zona:* ${shippingZone(buyer.zona).label}`);
     out.push(`*Dirección:* ${fullAddress(buyer.direccion.trim())}`);

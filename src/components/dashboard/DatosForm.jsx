@@ -97,7 +97,7 @@ export default function DatosForm() {
           {form.opciones.transferencia ? null : <span className="hint">No se muestra mientras Transferencia esté sin marcar.</span>}
           <input className="input" value={form.alias} onChange={set("alias")} maxLength={60} placeholder="bahia.helados" autoCapitalize="none" />
         </label>
-        <p className="hint">El delivery sale solo durante el Happy Helado (menú Envío gratis), gratis dentro de Chajarí. El resto del tiempo el cliente retira en el local.</p>
+        <p className="hint">El envío del delivery se cotiza por WhatsApp. Durante el Happy Helado (menú Envío gratis) sale gratis dentro de Chajarí.</p>
       </fieldset>
 
       <fieldset className={s.card}>

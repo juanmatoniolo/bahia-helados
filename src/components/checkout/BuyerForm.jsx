@@ -21,8 +21,7 @@ export default function BuyerForm({ buyer, setBuyer, datos, happyNow = false, er
   const [copied, setCopied] = useState(false);
   const set = (k) => (v) => setBuyer((b) => ({ ...b, [k]: v }));
   const options = cleanOptions(datos.opciones);
-  // El delivery sale solo durante el Happy Helado; el resto del tiempo se retira en el local.
-  const delivery = deliveryOpen(datos, happyNow);
+  const delivery = deliveryOpen(datos);
 
   async function copyAlias() {
     try {
@@ -65,8 +64,9 @@ export default function BuyerForm({ buyer, setBuyer, datos, happyNow = false, er
               checked={buyer.entrega === "envio"}
               onChange={set("entrega")}
               icon={Bike}
-              title="Envío a domicilio"
-              note={`Gratis ${SHIPPING_ZONES[0].label.charAt(0).toLowerCase() + SHIPPING_ZONES[0].label.slice(1)} por ${HAPPY_NAME}`}
+              title="Delivery"
+              // Gratis en el Happy Helado; el resto del tiempo el costo se pasa por WhatsApp.
+              note={happyNow ? `Gratis ${SHIPPING_ZONES[0].label.charAt(0).toLowerCase() + SHIPPING_ZONES[0].label.slice(1)} por ${HAPPY_NAME}` : "Cotizar envío"}
             />
           ) : null}
           <Choice
@@ -79,7 +79,6 @@ export default function BuyerForm({ buyer, setBuyer, datos, happyNow = false, er
             note="Sin costo"
           />
         </div>
-        {options.envio && !delivery ? <p className="hint">Por ahora solo retiro en el local.</p> : null}
       </fieldset>
 
       {buyer.entrega === "envio" ? (

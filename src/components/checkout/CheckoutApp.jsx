@@ -33,7 +33,7 @@ export default function CheckoutApp({ data }) {
   const hh = useHappy({ datos, horarios, happy });
   const happyNow = Boolean(hh);
   const [savedBuyer, setBuyer] = useState(EMPTY_BUYER);
-  const buyer = allowedBuyer(savedBuyer, datos, happyNow);
+  const buyer = allowedBuyer(savedBuyer, datos);
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
   const loaded = useRef(false);

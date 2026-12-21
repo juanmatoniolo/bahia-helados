@@ -60,8 +60,8 @@ export default function InfoSheet({ open, onClose, datos, horarios }) {
         </h3>
         {cleanOptions(datos.opciones).envio ? (
           <p>
-            Envío gratis {SHIPPING_ZONES[0].label.charAt(0).toLowerCase() + SHIPPING_ZONES[0].label.slice(1)} solo durante el {HAPPY_NAME}. El
-            resto del tiempo, retiro en el local.
+            Delivery con envío a cotizar. Durante el {HAPPY_NAME}, gratis{" "}
+            {SHIPPING_ZONES[0].label.charAt(0).toLowerCase() + SHIPPING_ZONES[0].label.slice(1)}. También podés retirar en el local.
           </p>
         ) : (
           <p>Por ahora solo retiro en el local.</p>

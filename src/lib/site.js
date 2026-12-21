@@ -348,13 +348,13 @@ export function comboText(product) {
 
 /* ---------------- Zonas de envío ---------------- */
 
-// El delivery sale solo durante el Happy Helado, dentro de la ciudad y gratis. El resto del tiempo
-// se retira en el local. `happy`: el envío de esa zona es gratis durante el Happy Helado.
+// Delivery: gratis dentro de la ciudad durante el Happy Helado; el resto del tiempo el envío se cotiza
+// por WhatsApp. `happy`: el envío de esa zona es gratis durante el Happy Helado.
 export const SHIPPING_ZONES = [{ id: "ciudad", label: `Dentro de ${SITE_CITY}`, field: "costoEnvio", happy: true }];
 
-/** Hay delivery: el local lo tiene activo y está corriendo el Happy Helado. */
-export function deliveryOpen(datos, happyNow) {
-  return cleanOptions(datos?.opciones).envio && Boolean(happyNow);
+/** Hay delivery: el local lo tiene activo. */
+export function deliveryOpen(datos) {
+  return cleanOptions(datos?.opciones).envio;
 }
 
 export function shippingZone(id) {
@@ -365,14 +365,9 @@ export function shippingZone(id) {
 export const HAPPY_NAME = "Happy Helado";
 export const HAPPY_TEXT = `Envío gratis dentro de ${SITE_CITY}`;
 
-/** Costo de la zona: número, o null si todavía está a confirmar. `happyNow` = estamos en Happy Helado. */
+/** Costo del envío: 0 en el Happy Helado; si no, null (se cotiza por WhatsApp). */
 export function shippingCost(datos, zoneId, happyNow = false) {
-  const zone = shippingZone(zoneId);
-  if (happyNow && zone.happy) return 0;
-  const costo = datos?.[zone.field];
-  if (costo === null || costo === undefined || costo === "") return null;
-  const n = Number(costo);
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  return happyNow && shippingZone(zoneId).happy ? 0 : null;
 }
 
 /* ---------------- Medios de pago ---------------- */
@@ -410,12 +405,9 @@ export function paymentText(method) {
   return method.soloLocal ? `${method.label} (solo en el local)` : method.label;
 }
 
-/**
- * Corrige lo elegido si el local apagó esa opción o no hay delivery ahora (el navegador puede tener
- * guardada una anterior).
- */
-export function allowedBuyer(buyer, datos, happyNow = false) {
-  const entrega = deliveryOpen(datos, happyNow) ? buyer.entrega : "retiro";
+/** Corrige lo elegido si el local apagó esa opción (el navegador puede tener guardada una anterior). */
+export function allowedBuyer(buyer, datos) {
+  const entrega = deliveryOpen(datos) ? buyer.entrega : "retiro";
   return {
     ...buyer,
     entrega,
@@ -447,11 +439,11 @@ export function formatPrice(n) {
   return ARS.format(Math.round(Number(n) || 0));
 }
 
-/** null/"" = "A confirmar", 0 = "Gratis". */
+/** null/"" = "A cotizar", 0 = "Gratis". */
 export function envioLabel(costo) {
-  if (costo === null || costo === undefined || costo === "") return "A confirmar";
+  if (costo === null || costo === undefined || costo === "") return "A cotizar";
   const n = Number(costo);
-  if (!Number.isFinite(n)) return "A confirmar";
+  if (!Number.isFinite(n)) return "A cotizar";
   return n === 0 ? "Gratis" : formatPrice(n);
 }
 
