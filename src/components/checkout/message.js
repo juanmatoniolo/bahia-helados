@@ -1,4 +1,4 @@
-import { HAPPY_NAME, SITE_NAME, comboText, envioLabel, flavorName, formatPrice, fullAddress, paymentLabel, shippingCost, shippingZone } from "@/lib/site";
+import { HAPPY_NAME, SITE_NAME, comboText, toppingsText, envioLabel, flavorName, formatPrice, fullAddress, paymentLabel, shippingCost, shippingZone } from "@/lib/site";
 
 /**
  * Mensaje de WhatsApp en texto plano con negritas (*...*).
@@ -34,9 +34,10 @@ export function buildOrderMessage({ datos, lines, subtotal, buyer, happyNow = fa
     for (const pote of l.potes) {
       const names = pote.sabores.map(flavorName);
       if (names.length) out.push(`   - ${pote.label || (names.length === 1 ? "Sabor" : "Sabores")}: ${names.join(", ")}`);
+      // Salsa y adicional de ese pote, debajo de sus sabores.
+      const extras = toppingsText(pote);
+      if (extras) out.push(`     ${extras}`);
     }
-    const extras = (l.toppings || []).map((t) => (t.valor > 0 ? `${t.nombre} (+${formatPrice(t.valor)})` : t.nombre));
-    if (extras.length) out.push(`   - ${extras.length === 1 ? "Topping" : "Toppings"}: ${extras.join(", ")}`);
     if (l.nota) out.push(`   - Aclaración: ${l.nota}`);
   }
   out.push("");

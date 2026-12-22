@@ -68,29 +68,31 @@ function cleanIds(list, max) {
   return Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === "string" && id))].slice(0, max) : [];
 }
 
-/** Sabores de cada pote de una promo, en el orden de los potes. */
-function cleanPotes(list) {
-  return Array.isArray(list) ? list.slice(0, MAX_COMBO_ITEMS * MAX_COMBO_QTY).map((ids) => cleanIds(ids, MAX_FLAVORS)) : [];
+/** Una lista de ids por pote (sabores de una promo, o salsa y adicional de cada pote). */
+function cleanPotes(list, max = MAX_FLAVORS) {
+  return Array.isArray(list) ? list.slice(0, MAX_COMBO_ITEMS * MAX_COMBO_QTY).map((ids) => cleanIds(ids, max)) : [];
 }
 
-export function lineKey({ id, sabores, potes, toppings, nota }) {
+export function lineKey({ id, sabores, potes, extras, nota }) {
   const porPote = cleanPotes(potes).map((ids) => ids.sort().join(","));
+  const agregados = cleanPotes(extras, MAX_TOPPINGS).map((ids) => ids.sort().join(","));
   return [
     id,
     cleanIds(sabores, MAX_FLAVORS).sort().join(","),
-    cleanIds(toppings, MAX_TOPPINGS).sort().join(","),
+    agregados.join(";"),
     (nota || "").trim().toLowerCase(),
     ...(porPote.length ? [porPote.join(";")] : []),
   ].join("|");
 }
 
-export function addItem({ id, qty = 1, sabores = [], potes = [], toppings = [], nota = "" }) {
+/** `extras`: salsa y adicional de cada pote, en el orden de los potes. */
+export function addItem({ id, qty = 1, sabores = [], potes = [], extras = [], nota = "" }) {
   const item = {
     id,
     qty,
     sabores: cleanIds(sabores, MAX_FLAVORS),
     potes: cleanPotes(potes),
-    toppings: cleanIds(toppings, MAX_TOPPINGS),
+    extras: cleanPotes(extras, MAX_TOPPINGS),
     nota: nota.trim().slice(0, 200),
   };
   item.key = lineKey(item);

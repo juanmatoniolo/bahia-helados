@@ -53,7 +53,7 @@ export const CLOUDINARY_ROOT = "CardCloude";
 
 /* ---------------- Categorías ---------------- */
 
-// Sabores y toppings no se venden solos: se eligen dentro de cada cucurucho o pote.
+// Sabores, salsas y adicionales no se venden solos: se eligen dentro de cada cucurucho o pote.
 // El tipo de sabor se guarda como categoría porque la base no acepta campos nuevos.
 // `tag`: se agrega al nombre en el pedido, para no confundir "Chocolate" con "Chocolate (sin azúcar)".
 export const FLAVOR_TYPES = [
@@ -63,7 +63,9 @@ export const FLAVOR_TYPES = [
   { id: "sabores-sin-grasa", label: "Sabores 0% grasa", short: "0% grasa", tag: "0% grasa" },
   { id: "sabores-limitados", label: "Sabores edición limitada", short: "Edición limitada" },
 ];
+// Adicionales (con precio; antes "Toppings", por eso conservan ese id) y salsas (sin cargo).
 export const TOPPING_CATEGORY = "toppings";
+export const SALSA_CATEGORY = "salsas";
 
 // Orden de la carta. `group` junta varias categorías bajo un mismo título.
 // `items` son los productos habituales: fijan el orden y el panel ofrece cargar los que faltan.
@@ -88,7 +90,8 @@ export const CATEGORIES = [
   { id: "premium", label: "Premium" },
   // Sin categoría reconocida: no tiene sección en la carta, el panel pide elegirle una.
   { id: "otros", label: "Otros" },
-  { id: TOPPING_CATEGORY, label: "Toppings" },
+  { id: TOPPING_CATEGORY, label: "Adicionales" },
+  { id: SALSA_CATEGORY, label: "Salsas" },
   ...FLAVOR_TYPES,
 ];
 
@@ -116,6 +119,8 @@ export const CATEGORY_ALIASES = {
   extras: "toppings",
   agregado: "toppings",
   agregados: "toppings",
+  adicional: "toppings",
+  salsa: "salsas",
   cucurucho: "cucuruchos",
   cono: "cucuruchos",
   conos: "cucuruchos",
@@ -189,45 +194,84 @@ export function flavorsByType(sabores) {
   return FLAVOR_TYPES.map((t) => ({ ...t, items: (sabores || []).filter((f) => f.categoria === t.id) })).filter((t) => t.items.length);
 }
 
-export function isTopping(product) {
-  return product?.categoria === TOPPING_CATEGORY;
+/** Salsas y adicionales: lo que se le suma a cada pote. */
+export function isToppingCategory(categoria) {
+  return categoria === TOPPING_CATEGORY || categoria === SALSA_CATEGORY;
 }
 
-/** Sabores y toppings no se venden solos. */
+export function isTopping(product) {
+  return isToppingCategory(product?.categoria);
+}
+
+/** Sabores, salsas y adicionales no se venden solos. */
 export function isExtra(product) {
   return isFlavor(product) || isTopping(product);
 }
 
 /** Máximo de sabores a partir del dato guardado. 0 = el producto no lleva sabores. */
 export function flavorLimit(categoria, raw) {
-  if (isFlavorCategory(categoria) || categoria === TOPPING_CATEGORY) return 0;
+  if (isFlavorCategory(categoria) || isToppingCategory(categoria)) return 0;
   const base = DEFAULT_FLAVORS[categoria];
   const n = Number(raw);
   const valid = Number.isInteger(n) && n >= MIN_FLAVORS && n <= MAX_FLAVORS;
   return valid ? n : base || 0;
 }
 
-/* ---------------- Toppings ---------------- */
+/* ---------------- Salsas y adicionales ---------------- */
 
-export const MAX_TOPPINGS = 5;
+// Cada pote lleva como mucho una salsa (sin cargo) y un adicional (suma su precio).
+export const TOPPING_KINDS = [
+  { id: "salsa", categoria: SALSA_CATEGORY, label: "Salsa", none: "Sin salsa" },
+  { id: "adicional", categoria: TOPPING_CATEGORY, label: "Adicional", none: "Sin adicional" },
+];
+export const MAX_TOPPINGS = TOPPING_KINDS.length;
+
+export function toppingKind(categoria) {
+  return categoria === SALSA_CATEGORY ? "salsa" : "adicional";
+}
 
 /**
- * Los potes por kilo, y los cucuruchos y promos que lleven sabores, aceptan toppings. Las reglas
- * compartidas no permiten guardar un campo propio, así que sale de la categoría.
+ * Los potes por kilo, y los cucuruchos y promos que lleven sabores, aceptan salsas y adicionales.
+ * Las reglas compartidas no permiten guardar un campo propio, así que sale de la categoría.
  */
 export function toppingsAllowed(categoria, maxSabores = 0) {
   return Boolean(DEFAULT_FLAVORS[categoria]) || (["cucuruchos", "promos"].includes(categoria) && maxSabores > 0);
 }
 
-/** Cruza los ids elegidos con los toppings disponibles hoy. */
-export function pickToppings(product, ids, toppings) {
-  if (!product?.aceptaToppings || !Array.isArray(ids)) return [];
+/** Salsa y adicional de un pote a partir de sus ids, con los disponibles hoy: { salsa, adicional }. */
+export function pickToppings(ids, toppings) {
+  const out = { salsa: null, adicional: null };
+  if (!Array.isArray(ids)) return out;
   const byId = new Map((toppings || []).map((t) => [t.id, t]));
-  return [...new Set(ids)].map((id) => byId.get(id)).filter(Boolean).slice(0, MAX_TOPPINGS);
+  for (const id of ids) {
+    const t = byId.get(id);
+    if (t && !out[t.tipo]) out[t.tipo] = t;
+  }
+  return out;
 }
 
-export function toppingsTotal(list) {
-  return (list || []).reduce((sum, t) => sum + (Number(t.valor) || 0), 0);
+/** Ids que guarda el carrito para un pote. */
+export function toppingIds(picked) {
+  return [picked?.salsa?.id, picked?.adicional?.id].filter(Boolean);
+}
+
+/** Lo que suman los adicionales de todos los potes (las salsas no tienen cargo). */
+export function toppingsTotal(perPote) {
+  return (perPote || []).reduce((sum, p) => sum + (Number(p?.adicional?.valor) || 0), 0);
+}
+
+/** Salsa y adicional de cada pote, en el mismo orden que los sabores. */
+export function potesToppings(product, extras, toppings, count) {
+  if (!product?.aceptaToppings) return Array.from({ length: count }, () => pickToppings([], []));
+  return Array.from({ length: count }, (_, i) => pickToppings(extras?.[i], toppings));
+}
+
+/** "Salsa: chocolate · Adicional: rocklets (+$500)" */
+export function toppingsText(p) {
+  const parts = [];
+  if (p?.salsa) parts.push(`Salsa: ${p.salsa.nombre}`);
+  if (p?.adicional) parts.push(`Adicional: ${p.adicional.nombre}${p.adicional.valor > 0 ? ` (+${formatPrice(p.adicional.valor)})` : ""}`);
+  return parts.join(" · ");
 }
 
 /**
@@ -251,15 +295,19 @@ export function orderSlots(product, qty = 1) {
   return Array.from({ length: qty }, (_, i) => ({ ...slots[0], label: `${name} (${i + 1} de ${qty})` }));
 }
 
-/** Junta los potes con los mismos sabores: [{ ids, qty }], en el orden en que aparecen. */
-export function groupPotes(picked) {
+/**
+ * Junta los potes con los mismos sabores, salsa y adicional: [{ ids, extras, qty }], en el orden en
+ * que aparecen. `extras` son los ids de salsa y adicional de cada pote.
+ */
+export function groupPotes(picked, extras = []) {
   const groups = new Map();
-  for (const ids of picked) {
-    const key = [...ids].sort().join(",");
+  picked.forEach((ids, i) => {
+    const more = extras[i] || [];
+    const key = [...ids].sort().join(",") + "|" + [...more].sort().join(",");
     const g = groups.get(key);
     if (g) g.qty += 1;
-    else groups.set(key, { ids, qty: 1 });
-  }
+    else groups.set(key, { ids, extras: more, qty: 1 });
+  });
   return [...groups.values()];
 }
 

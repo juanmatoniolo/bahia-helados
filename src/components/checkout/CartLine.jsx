@@ -6,58 +6,64 @@ import Sheet from "@/components/ui/Sheet";
 import FlavorPicker from "@/components/menu/FlavorPicker";
 import MissingFlavors, { focusSlot } from "@/components/menu/MissingFlavors";
 import ProductImage from "@/components/menu/ProductImage";
-import ToppingPicker from "@/components/menu/ToppingPicker";
 import { removeItem, splitItem, updateItem } from "@/lib/cart";
-import { comboText, flavorName, flavorsForCart, formatPrice, groupPotes, hasFlavors, orderSlots, pickToppings, toppingsTotal, unitPrice } from "@/lib/site";
+import { comboText, flavorName, flavorsForCart, formatPrice, groupPotes, hasFlavors, orderSlots, potesToppings, toppingIds, toppingsText, toppingsTotal, unitPrice } from "@/lib/site";
 import s from "./checkout.module.css";
-
-const toppingPrice = (t) => (t.valor > 0 ? `+${formatPrice(t.valor)}` : "sin cargo");
 
 export default function CartLine({ line, sabores = [], toppings = [] }) {
   const { product } = line;
   const [nota, setNota] = useState(line.nota || "");
-  // null = cerrado; "sabores" o "toppings" = qué se está editando.
-  const [mode, setMode] = useState(null);
-  // Una lista de sabores por pote.
+  const [editing, setEditing] = useState(false);
+  // Sabores de cada pote, y su salsa y adicional (ids), en el mismo orden.
   const [draft, setDraft] = useState([]);
+  const [draftExtras, setDraftExtras] = useState([]);
   const [openSlot, setOpenSlot] = useState(0);
   const [asking, setAsking] = useState(false);
   const pickerRef = useRef(null);
-  const [draftExtras, setDraftExtras] = useState([]);
   const notaId = `nota-${line.key}`;
   const flavorsEditable = hasFlavors(product) && sabores.length > 0;
-  const toppingsEditable = product.aceptaToppings && toppings.length > 0;
-  const chosen = line.toppings || [];
-  const extrasTotal = toppingsTotal(chosen);
+  const potToppings = product.aceptaToppings ? toppings : [];
+  const toppingsEditable = potToppings.length > 0;
+  const hasToppings = line.potes.some((p) => p.salsa || p.adicional);
+  const extrasTotal = toppingsTotal(line.potes);
   // Una línea de varios potes iguales se edita pote por pote, como al pedirlos.
   const slots = orderSlots(product, line.qty);
   const perPote = !product.incluye?.length && slots.length > 1;
-  const draftUnit = unitPrice(product) + toppingsTotal(pickToppings(product, draftExtras, toppings));
+  const draftAdicionales = toppingsTotal(potesToppings(product, draftExtras, potToppings, slots.length));
+  const draftTotal = perPote ? unitPrice(product) * line.qty + draftAdicionales : (unitPrice(product) + draftAdicionales) * line.qty;
 
-  function openEditor(next) {
+  function openEditor() {
     const current = line.potes.map((p) => p.sabores.map((f) => f.id));
+    const currentExtras = line.potes.map(toppingIds);
     setDraft(perPote ? slots.map(() => current[0] || []) : current);
-    setOpenSlot(perPote ? (current[0]?.length ? -1 : 0) : Math.max(0, line.potes.findIndex((p) => p.sabores.length === 0)));
-    setDraftExtras(chosen.map((t) => t.id));
-    setMode(next);
+    setDraftExtras(perPote ? slots.map(() => currentExtras[0] || []) : currentExtras);
+    const firstEmpty = line.potes.findIndex((p) => p.sabores.length === 0);
+    setOpenSlot(perPote ? (current[0]?.length ? -1 : 0) : flavorsEditable ? Math.max(0, firstEmpty) : 0);
+    setEditing(true);
   }
 
   function save(chosen) {
-    if (mode === "sabores" && chosen.some((ids) => ids.length === 0)) {
+    if (flavorsEditable && chosen.some((ids) => ids.length === 0)) {
       setAsking(true);
       return;
     }
-    // Cambiar sabores o toppings cambia la key y remonta la línea: primero se cierra la hoja.
-    setMode(null);
-    if (mode === "sabores" && perPote) {
-      // Si los potes quedan con sabores distintos, la línea se parte en una por combinación.
+    const extras = toppingsEditable ? slots.map((_, i) => draftExtras[i] || []) : [];
+    // Cambiar sabores, salsa o adicional cambia la key y remonta la línea: primero se cierra la hoja.
+    setEditing(false);
+    if (perPote) {
+      // Si los potes quedan distintos, la línea se parte en una por combinación.
+      const current = line.potes[0]?.sabores.map((f) => f.id) || [];
       splitItem(
         line.key,
-        groupPotes(chosen).map((g) => ({ qty: g.qty, ...flavorsForCart(product, [g.ids]) })),
+        groupPotes(flavorsEditable ? chosen : slots.map(() => current), extras).map((g) => ({
+          qty: g.qty,
+          ...flavorsForCart(product, [g.ids]),
+          extras: [g.extras],
+        })),
       );
       return;
     }
-    updateItem(line.key, { ...flavorsForCart(product, chosen), toppings: draftExtras });
+    updateItem(line.key, { ...(flavorsEditable ? flavorsForCart(product, chosen) : {}), extras });
   }
 
   return (
@@ -70,39 +76,34 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
         </div>
         <p className={s.lineUnit}>
           {formatPrice(line.unit)} c/u
-          {extrasTotal > 0 ? ` (${product.categoria === "promos" ? "promo" : "helado"} ${formatPrice(unitPrice(product))} + toppings ${formatPrice(extrasTotal)})` : ""}
+          {extrasTotal > 0 ? ` (${product.categoria === "promos" ? "promo" : "helado"} ${formatPrice(unitPrice(product))} + adicionales ${formatPrice(extrasTotal)})` : ""}
         </p>
         {comboText(product) ? <p className={s.lineExtras}>Trae {comboText(product)}</p> : null}
-        {line.potes.map((p, i) =>
-          p.sabores.length ? (
+        {line.potes.map((p, i) => {
+          const extras = toppingsText(p);
+          return p.sabores.length || extras ? (
             <p key={i} className={s.lineExtras}>
               {p.label ? <strong>{p.label}: </strong> : <span className="visually-hidden">Sabores: </span>}
-              {p.sabores.map(flavorName).join(", ")}
+              {[p.sabores.map(flavorName).join(", "), extras].filter(Boolean).join(" · ")}
             </p>
-          ) : null,
-        )}
-        {chosen.length ? (
-          <p className={s.lineExtras}>
-            <span className="visually-hidden">Toppings: </span>
-            {chosen.map((t) => `${t.nombre} (${toppingPrice(t)})`).join(", ")}
-          </p>
-        ) : null}
+          ) : null;
+        })}
         {line.needsFlavors ? <p className="error-text">{line.potes.length > 1 ? "Faltan los sabores de alguno de los potes. Tocá Cambiar sabores." : "Los sabores que elegiste ya no están. Elegí otros."}</p> : null}
 
         {flavorsEditable || toppingsEditable ? (
           <div className={s.editRow}>
             {flavorsEditable ? (
-              <button type="button" className={s.editBtn} onClick={() => openEditor("sabores")}>
+              <button type="button" className={s.editBtn} onClick={openEditor}>
                 Cambiar sabores
               </button>
             ) : null}
             {toppingsEditable ? (
-              <button type="button" className={s.editBtn} onClick={() => openEditor("toppings")}>
-                {chosen.length ? (
-                  "Cambiar toppings"
+              <button type="button" className={s.editBtn} onClick={openEditor}>
+                {hasToppings ? (
+                  "Cambiar salsa o adicional"
                 ) : (
                   <>
-                    <Plus size={16} aria-hidden /> Agregar toppings
+                    <Plus size={16} aria-hidden /> Agregar salsa o adicional
                   </>
                 )}
               </button>
@@ -135,21 +136,21 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
 
       {flavorsEditable || toppingsEditable ? (
         <Sheet
-          open={mode !== null}
-          onClose={() => setMode(null)}
-          title={mode === "toppings" ? `Toppings para ${product.nombre}` : `Sabores de ${product.nombre}`}
+          open={editing}
+          onClose={() => setEditing(false)}
+          title={product.nombre}
           footer={
             <button
               type="button"
               className="btn btn-primary btn-lg btn-block"
-              disabled={mode === "sabores" && draft.every((ids) => ids.length === 0)}
+              disabled={flavorsEditable && draft.every((ids) => ids.length === 0)}
               onClick={() => save(draft)}
             >
-              {mode === "toppings" ? `Listo · ${formatPrice(draftUnit)} c/u` : "Listo"}
+              Listo · {formatPrice(draftTotal)}
             </button>
           }
         >
-          {mode === "sabores" ? (
+          {editing ? (
             <div ref={pickerRef}>
               <FlavorPicker
                 product={product}
@@ -160,6 +161,9 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
                 onOpen={setOpenSlot}
                 name={`sabores-${line.key}`}
                 slots={slots}
+                toppings={potToppings}
+                extras={draftExtras}
+                onExtrasChange={setDraftExtras}
               />
               {asking ? (
                 <MissingFlavors
@@ -181,9 +185,6 @@ export default function CartLine({ line, sabores = [], toppings = [] }) {
                 />
               ) : null}
             </div>
-          ) : null}
-          {mode === "toppings" ? (
-            <ToppingPicker toppings={toppings} value={draftExtras} onChange={setDraftExtras} name={`toppings-${line.key}`} />
           ) : null}
         </Sheet>
       ) : null}

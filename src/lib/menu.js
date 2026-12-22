@@ -2,7 +2,7 @@
 // Cacheado con "use cache": entra en el shell estático y se revalida cada minuto
 // o al instante cuando el panel llama a /api/revalidar.
 import { cacheLife, cacheTag } from "next/cache";
-import { LOCAL, isExtra, isFlavor, isTopping, unitPrice } from "./site";
+import { LOCAL, SALSA_CATEGORY, isExtra, isFlavor, isTopping, toppingKind, unitPrice } from "./site";
 import { normalizeDatos, normalizeProducts } from "./menu-shared";
 import { normalizeHappy, normalizeHorarios } from "@/utils/horarios";
 
@@ -41,7 +41,14 @@ export async function getLocal(slug = LOCAL) {
     // Una promo con un producto borrado no sale: el pedido llegaría incompleto. El panel lo avisa.
     productos: visibles.filter((p) => !isExtra(p) && p.categoria !== "otros" && !p.incompleta),
     sabores: visibles.filter(isFlavor).map(({ id, nombre, descripcion, imagen, categoria }) => ({ id, nombre, descripcion, imagen, categoria })),
-    toppings: visibles.filter(isTopping).map((t) => ({ id: t.id, nombre: t.nombre, descripcion: t.descripcion, valor: unitPrice(t) })),
+    // Salsas (sin cargo) y adicionales (con precio): cada pote lleva como mucho una de cada una.
+    toppings: visibles.filter(isTopping).map((t) => ({
+      id: t.id,
+      nombre: t.nombre,
+      descripcion: t.descripcion,
+      tipo: toppingKind(t.categoria),
+      valor: t.categoria === SALSA_CATEGORY ? 0 : unitPrice(t),
+    })),
     datos: normalizeDatos(datos),
     horarios: normalizeHorarios(horarios),
     happy: normalizeHappy(horarios),

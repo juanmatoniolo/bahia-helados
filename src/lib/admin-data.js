@@ -5,7 +5,7 @@ import { createUserWithEmailAndPassword, getAuth, inMemoryPersistence, sendPassw
 import { get, push, ref, remove, set, update } from "firebase/database";
 import { firebaseConfig, getAuthClient, getDb } from "./firebase";
 import { idToken } from "./session";
-import { categoryLabel, categoryOf, cleanOptions, encodeCombo, flavorLimit, isFlavorCategory } from "./site";
+import { SALSA_CATEGORY, categoryLabel, categoryOf, cleanOptions, encodeCombo, flavorLimit, isFlavorCategory } from "./site";
 import { HAPPY_PREFIX, MAX_FRANJAS, WEEK_ORDER, isHHMM } from "@/utils/horarios";
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
@@ -21,8 +21,8 @@ const money = (v) => {
 
 export function cleanComida(raw) {
   const categoriaId = categoryOf(raw.categoria, raw.nombre);
-  const isSabor = isFlavorCategory(categoriaId);
-  // Los sabores no tienen precio: el cliente los elige dentro de cada tamaño.
+  // Sabores y salsas no tienen precio: el cliente los elige dentro de cada tamaño.
+  const isSabor = isFlavorCategory(categoriaId) || categoriaId === SALSA_CATEGORY;
   const valor = isSabor ? 0 : money(raw.valor);
   const valorOferta = isSabor ? 0 : money(raw.valorOferta);
   const oferta = !isSabor && Boolean(raw.oferta) && valorOferta > 0 && valorOferta < valor;

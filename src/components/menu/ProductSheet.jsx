@@ -4,23 +4,24 @@ import Sheet from "@/components/ui/Sheet";
 import Stepper from "@/components/ui/Stepper";
 import ShareButton from "@/components/ui/ShareButton";
 import { addItem } from "@/lib/cart";
-import { SITE_NAME, comboText, flavorSlots, flavorsForCart, groupPotes, orderSlots, formatPrice, pickToppings, productPath, toppingsTotal, unitPrice } from "@/lib/site";
+import { SITE_NAME, comboText, flavorSlots, flavorsForCart, groupPotes, orderSlots, formatPrice, potesToppings, productPath, toppingsTotal, unitPrice } from "@/lib/site";
 import FlavorPicker from "./FlavorPicker";
 import MissingFlavors, { focusSlot } from "./MissingFlavors";
 import ProductImage from "./ProductImage";
 import { Price } from "./ProductRow";
-import ToppingPicker from "./ToppingPicker";
 import s from "./menu.module.css";
 
 function ProductForm({ product, sabores, toppings, onAdded }) {
   const withFlavors = flavorSlots(product).length > 0;
   const catalog = withFlavors && sabores.length > 0;
   const withToppings = product.aceptaToppings && toppings.length > 0;
+  const potToppings = withToppings ? toppings : [];
   const [qty, setQty] = useState(1);
   const [nota, setNota] = useState("");
   // Una lista de sabores por pote.
   const [picked, setPicked] = useState(() => flavorSlots(product).map(() => []));
   const [openSlot, setOpenSlot] = useState(0);
+  // Salsa y adicional de cada pote (ids), en el mismo orden.
   const [extras, setExtras] = useState([]);
   const [error, setError] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -29,7 +30,9 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
   const slots = orderSlots(product, qty);
   const perPote = !product.incluye?.length && slots.length > 1;
 
-  const total = (unitPrice(product) + toppingsTotal(pickToppings(product, extras, toppings))) * qty;
+  // Los adicionales suman por pote: con varios potes iguales, cada uno paga el suyo.
+  const adicionales = toppingsTotal(potesToppings(product, extras, potToppings, slots.length));
+  const total = perPote ? unitPrice(product) * qty + adicionales : (unitPrice(product) + adicionales) * qty;
 
   function changeQty(n) {
     setQty(n);
@@ -37,6 +40,7 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
     const len = orderSlots(product, n).length;
     const next = Array.from({ length: len }, (_, i) => picked[i] || []);
     setPicked(next);
+    setExtras((prev) => Array.from({ length: len }, (_, i) => prev[i] || []));
     if (len > 1) setOpenSlot(Math.max(0, next.findIndex((ids) => ids.length === 0)));
     else setOpenSlot(0);
     setError(false);
@@ -52,12 +56,15 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
       }
       return;
     }
-    const base = { id: product.id, toppings: withToppings ? extras : [], nota };
-    if (catalog && perPote) {
-      // Una línea por combinación de sabores: los potes con los mismos sabores se juntan.
-      for (const g of groupPotes(chosen)) addItem({ ...base, qty: g.qty, ...flavorsForCart(product, [g.ids]) });
+    const base = { id: product.id, nota };
+    const potExtras = withToppings ? slots.map((_, i) => extras[i] || []) : [];
+    if (perPote) {
+      // Una línea por combinación de sabores, salsa y adicional: los potes iguales se juntan.
+      for (const g of groupPotes(chosen, potExtras)) {
+        addItem({ ...base, qty: g.qty, ...flavorsForCart(product, [catalog ? g.ids : []]), extras: [g.extras] });
+      }
     } else {
-      addItem({ ...base, qty, ...(catalog ? flavorsForCart(product, chosen) : {}) });
+      addItem({ ...base, qty, ...(catalog ? flavorsForCart(product, chosen) : {}), extras: potExtras });
     }
     onAdded(qty);
   }
@@ -88,6 +95,9 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
             onOpen={setOpenSlot}
             name="sabores"
             slots={slots}
+            toppings={potToppings}
+            extras={extras}
+            onExtrasChange={setExtras}
           />
           {error ? (
             <p className="error-text" role="alert">
@@ -96,8 +106,6 @@ function ProductForm({ product, sabores, toppings, onAdded }) {
           ) : null}
         </div>
       ) : null}
-
-      {withToppings ? <ToppingPicker toppings={toppings} value={extras} onChange={setExtras} /> : null}
 
       <label className={`field ${s.notes}`}>
         <span>Aclaraciones</span>

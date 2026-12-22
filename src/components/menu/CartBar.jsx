@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { formatPrice, pickFlavors, pickToppings, toppingsTotal, unitPrice } from "@/lib/site";
+import { formatPrice, pickFlavors, potesToppings, toppingsTotal, unitPrice } from "@/lib/site";
 import s from "./menu.module.css";
 
-/** Totales del carrito con precios del servidor. Ignora productos, sabores y toppings que ya no existen. */
+/** Totales del carrito con precios del servidor. Ignora productos, sabores, salsas y adicionales que ya no existen. */
 export function priceCart(items, productos, sabores = [], toppings = []) {
   const byId = new Map(productos.filter((p) => !p.oculto).map((p) => [p.id, p]));
   let count = 0;
@@ -15,14 +15,16 @@ export function priceCart(items, productos, sabores = [], toppings = []) {
   for (const it of items) {
     const product = byId.get(it.id);
     if (!product) continue;
-    const potes = pickFlavors(product, it, sabores);
+    // Cada pote con sus sabores, su salsa y su adicional.
+    const sinExtras = pickFlavors(product, it, sabores);
+    const extras = potesToppings(product, it.extras, toppings, sinExtras.length);
+    const potes = sinExtras.map((p, i) => ({ ...p, ...extras[i] }));
     const needsFlavors = sabores.length > 0 && potes.some((p) => p.sabores.length === 0);
-    const extras = pickToppings(product, it.toppings, toppings);
-    const unit = unitPrice(product) + toppingsTotal(extras);
+    const unit = unitPrice(product) + toppingsTotal(potes);
     if (needsFlavors) incomplete = true;
     count += it.qty;
     subtotal += unit * it.qty;
-    lines.push({ ...it, potes, toppings: extras, product, unit, total: unit * it.qty, needsFlavors });
+    lines.push({ ...it, potes, product, unit, total: unit * it.qty, needsFlavors });
   }
   return { count, subtotal, lines, incomplete };
 }
